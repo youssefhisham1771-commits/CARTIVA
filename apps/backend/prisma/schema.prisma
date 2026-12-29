@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+}
+enum StoreStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+enum MarketplaceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+}
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+enum BillingInterval {
+  MONTHLY
+  YEARLY
+}
+enum DomainType {
+  PLATFORM_SUBDOMAIN
+  CUSTOM
+}
+enum DomainVerificationStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+model User {
+  id                String                @id @default(uuid()) @db.Uuid
+  email             String                @unique @db.VarChar(320)
+  passwordHash      String?               @map("password_hash")
+  fullName          String                @map("full_name") @db.VarChar(160)
+  status            AccountStatus         @default(ACTIVE)
+  emailVerifiedAt   DateTime?             @map("email_verified_at") @db.Timestamptz(6)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ownedMerchants    Merchant[]            @relation("MerchantOwner")
+  merchantMemberships MerchantMembership[]
+  storeMemberships  StoreMembership[]
+
+  @@map("users")
+}
+
+model Merchant {
+  id                 String                @id @default(uuid()) @db.Uuid
+  ownerUserId        String                @map("owner_user_id") @db.Uuid
+  businessName       String                @map("business_name") @db.VarChar(200)
+  legalName          String?               @map("legal_name") @db.VarChar(240)
+  countryCode        String                @map("country_code") @db.Char(2)
+  verificationStatus String                @default("PENDING") @map("verification_status") @db.VarChar(32)
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  owner              User                  @relation("MerchantOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  memberships        MerchantMembership[]
+  stores             Store[]
+
+  @@index([ownerUserId])
+  @@map("merchants")
+}
+
+model MerchantMembership {
+  id         String           @id @default(uuid()) @db.Uuid
+  merchantId String           @map("merchant_id") @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  role       String           @db.VarChar(64)
+  status     MembershipStatus @default(INVITED)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  merchant   Merchant         @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([merchantId, userId])
+  @@index([userId, status])
+  @@map("merchant_memberships")
+}
+
+model Store {
+  id                String             @id @default(uuid()) @db.Uuid
+  merchantId        String             @map("merchant_id") @db.Uuid
+  name              String             @db.VarChar(200)
+  slug              String             @unique @db.VarChar(63)
+  description       String?
+  defaultLocale     String             @default("en") @map("default_locale") @db.VarChar(12)
+  defaultCurrency   String             @default("USD") @map("default_currency") @db.Char(3)
+  timezone          String             @default("UTC") @db.VarChar(64)
+  status            StoreStatus        @default(DRAFT)
+  marketplaceStatus MarketplaceStatus  @default(PENDING) @map("marketplace_status")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  merchant          Merchant           @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  memberships       StoreMembership[]
+  domains           Domain[]
+  products          Product[]
+  subscriptions     Subscription[]
+
+  @@unique([id, merchantId])
+  @@index([merchantId, status])
+  @@index([marketplaceStatus, status])
+  @@map("stores")
+}
+
+model StoreMembership {
+  id        String           @id @default(uuid()) @db.Uuid
+  storeId   String           @map("store_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  role      String           @db.VarChar(64)
+  status    MembershipStatus @default(INVITED)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  store     Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, userId])
+  @@index([userId, status])
+  @@map("store_memberships")
+}
+
+model Plan {
+  id          String         @id @default(uuid()) @db.Uuid
+  code        String         @unique @db.VarChar(64)
+  name        String         @db.VarChar(120)
+  description String?
+  isActive    Boolean        @default(true) @map("is_active")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  features    PlanFeature[]
+  subscriptions Subscription[]
+  @@map("plans")
+}
+
+model PlanFeature {
+  id        String   @id @default(uuid()) @db.Uuid
+  planId    String   @map("plan_id") @db.Uuid
+  featureKey String  @map("feature_key") @db.VarChar(100)
+  enabled   Boolean  @default(true)
+  limitValue Int?    @map("limit_value")
+  metadata  Json     @default("{}")
+  plan      Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  @@unique([planId, featureKey])
+  @@map("plan_features")
+}
+
+model Subscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  storeId            String             @map("store_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  status             SubscriptionStatus @default(TRIALING)
+  billingInterval    BillingInterval    @map("billing_interval")
+  currency           String             @db.Char(3)
+  amount             Decimal            @db.Decimal(20, 4)
+  currentPeriodStart DateTime            @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd   DateTime            @map("current_period_end") @db.Timestamptz(6)
+  trialEnd           DateTime?           @map("trial_end") @db.Timestamptz(6)
+  cancelledAt        DateTime?           @map("cancelled_at") @db.Timestamptz(6)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  store              Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  plan               Plan                @relation(fields: [planId], references: [id], onDelete: Restrict)
+  @@index([storeId, status])
+  @@map("subscriptions")
+}
+
+model Domain {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  storeId            String                    @map("store_id") @db.Uuid
+  hostname           String                    @unique @db.VarChar(253)
+  type               DomainType
+  verificationStatus DomainVerificationStatus  @default(PENDING) @map("verification_status")
+  sslStatus          String                    @default("PENDING") @map("ssl_status") @db.VarChar(32)
+  isPrimary          Boolean                   @default(false) @map("is_primary")
+  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  store              Store                     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  @@index([storeId])
+  @@map("domains")
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  storeId     String   @map("store_id") @db.Uuid
+  name        String   @db.VarChar(240)
+  slug        String   @db.VarChar(240)
+  description String?
+  status      String   @default("DRAFT") @db.VarChar(32)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  variants    ProductVariant[]
+  @@unique([id, storeId])
+  @@unique([storeId, slug])
+  @@index([storeId, status])
+  @@map("products")
+}
+
+model ProductVariant {
+  id              String   @id @default(uuid()) @db.Uuid
+  storeId         String   @map("store_id") @db.Uuid
+  productId       String   @map("product_id") @db.Uuid
+  sku             String   @db.VarChar(100)
+  barcode         String?  @db.VarChar(100)
+  priceAmount     Decimal  @map("price_amount") @db.Decimal(20, 4)
+  compareAtAmount Decimal? @map("compare_at_amount") @db.Decimal(20, 4)
+  costAmount      Decimal? @map("cost_amount") @db.Decimal(20, 4)
+  currency        String   @db.Char(3)
+  attributes      Json     @default("{}")
+  status          String   @default("ACTIVE") @db.VarChar(32)
+  product         Product  @relation(fields: [productId, storeId], references: [id, storeId], onDelete: Cascade)
+  @@unique([storeId, sku])
+  @@index([storeId, productId])
+  @@map("product_variants")
+}
