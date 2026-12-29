@@ -1,7 +1,8 @@
 import {
   ExecutionContext,
+  HttpException,
+  HttpStatus,
   ServiceUnavailableException,
-  TooManyRequestsException,
 } from '@nestjs/common';
 import { RedisService } from '../../redis.module';
 import { AuthRateLimitGuard } from './auth-rate-limit.guard';
@@ -45,7 +46,11 @@ describe('AuthRateLimitGuard', () => {
 
     await expect(
       guard.canActivate(contextFor('/auth/login', { email: 'test@example.com' })),
-    ).rejects.toBeInstanceOf(TooManyRequestsException);
+    ).rejects.toMatchObject({
+      getStatus: expect.any(Function),
+      response: 'Too many authentication attempts. Please try again later.',
+      status: HttpStatus.TOO_MANY_REQUESTS,
+    });
 
     expect(redis.client.eval).toHaveBeenCalledTimes(1);
   });
