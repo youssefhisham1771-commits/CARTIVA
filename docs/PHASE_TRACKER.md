@@ -3,6 +3,7 @@
 > **How to use:** check a task only after its implementation and evidence have been reviewed. This file is the human-maintained source for phase progress. The generated `PROJECT_STATUS.md` is rebuilt automatically by GitHub Actions whenever this file changes.
 >
 > A checked box means the task is verified, not merely started. Do not check a whole phase because a branch exists or a build passes.
+> Update the current-focus comment below whenever the active development phase changes.
 >
 <!-- current-focus: Phase 02 — Identity and authentication -->
 
