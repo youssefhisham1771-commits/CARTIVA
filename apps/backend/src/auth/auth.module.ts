@@ -26,9 +26,13 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
           signOptions: {
             algorithm: 'HS256' as const,
             expiresIn: 15 * 60,
+            issuer: 'cartiva-api',
+            audience: 'cartiva-clients',
           },
           verifyOptions: {
             algorithms: ['HS256'],
+            issuer: 'cartiva-api',
+            audience: 'cartiva-clients',
           },
         };
       },
