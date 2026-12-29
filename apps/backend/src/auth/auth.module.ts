@@ -4,6 +4,7 @@ import { PrismaModule } from '../prisma.module';
 import { RedisModule } from '../redis.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { AuthEmailService } from './email.service';
 import { AuthRateLimitGuard } from './guards/auth-rate-limit.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
@@ -34,7 +35,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard, AuthRateLimitGuard],
+  providers: [AuthService, AuthEmailService, JwtAuthGuard, AuthRateLimitGuard],
   exports: [AuthService, JwtAuthGuard],
 })
 export class AuthModule {}
