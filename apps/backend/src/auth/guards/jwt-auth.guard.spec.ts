@@ -73,7 +73,7 @@ describe('JwtAuthGuard', () => {
       userId: 'user-id',
       revokedAt: new Date(),
       expiresAt: new Date(Date.now() + 60_000),
-      user: { email: 'user@example.com', status: 'ACTIVE' },
+      user: { email: 'user@example.com', status: 'ACTIVE', emailVerifiedAt: new Date() },
     });
 
     await expect(
