@@ -2,14 +2,14 @@
 
 > This file is generated from [PHASE_TRACKER.md](PHASE_TRACKER.md) by scripts/generate-project-status.mjs. Do not edit it manually.
 
-**Last generated:** 2026-12-29T17:18:00Z  
-**Current focus:** Phase 02 — Identity and authentication  
-**Overall verified tasks:** 17 / 145 (12%)
+**Last generated:** 2026-12-29T19:48:00Z  
+**Current focus:** Phase 01 — Foundation and infrastructure (Docker Compose runtime validation)  
+**Overall verified tasks:** 19 / 147 (13%)
 
 | Phase | Status | Verified tasks |
 |---|---|---:|
 | 00 — Product definition and planning | In progress | 4 / 7 |
-| 01 — Foundation and infrastructure | In progress | 6 / 10 |
+| 01 — Foundation and infrastructure | In progress | 8 / 12 |
 | 02 — Identity and authentication | In progress | 7 / 14 |
 | 03 — Multi-tenancy and authorization | Not started | 0 / 9 |
 | 04 — Store management and domains | Not started | 0 / 7 |
