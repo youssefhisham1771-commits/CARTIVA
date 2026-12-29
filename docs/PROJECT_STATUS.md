@@ -2,8 +2,8 @@
 
 > This file is generated from [PHASE_TRACKER.md](PHASE_TRACKER.md) by scripts/generate-project-status.mjs. Do not edit it manually.
 
-**Last generated:** 2026-12-29T17:16:59Z  
-**Current focus:** Phase 00 — Product definition and planning  
+**Last generated:** 2026-12-29T17:17:24Z  
+**Current focus:** Phase 02 — Identity and authentication  
 **Overall verified tasks:** 17 / 145 (12%)
 
 | Phase | Status | Verified tasks |
