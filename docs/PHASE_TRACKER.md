@@ -4,7 +4,7 @@
 >
 > A checked box means the task is verified, not merely started. Do not check a whole phase because a branch exists or a build passes.
 >
-> <!-- current-focus: Phase 02 — Identity and authentication -->
+<!-- current-focus: Phase 02 — Identity and authentication -->
 
 ## Phase 00 — Product definition and planning
 
