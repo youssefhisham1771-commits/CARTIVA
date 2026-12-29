@@ -2,8 +2,9 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  HttpException,
+  HttpStatus,
   ServiceUnavailableException,
-  TooManyRequestsException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { RedisService } from '../../redis.module';
@@ -56,7 +57,7 @@ export class AuthRateLimitGuard implements CanActivate {
         );
       }
     } catch (error) {
-      if (error instanceof TooManyRequestsException) {
+      if (error instanceof HttpException && error.getStatus() === HttpStatus.TOO_MANY_REQUESTS) {
         throw error;
       }
       throw new ServiceUnavailableException(
@@ -78,8 +79,9 @@ export class AuthRateLimitGuard implements CanActivate {
     );
 
     if (!Number.isFinite(count) || count > limit) {
-      throw new TooManyRequestsException(
+      throw new HttpException(
         'Too many authentication attempts. Please try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
       );
     }
   }
