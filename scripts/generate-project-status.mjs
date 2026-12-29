@@ -39,7 +39,8 @@ const statusOf = (phase) => {
 
 const totalTasks = phases.reduce((sum, phase) => sum + phase.total, 0);
 const completedTasks = phases.reduce((sum, phase) => sum + phase.done, 0);
-const currentPhase = phases.find((phase) => statusOf(phase) !== "Complete");
+const focusMatch = tracker.match(/^<!-- current-focus: (.+) -->$/m);
+const currentPhase = focusMatch?.[1] ?? phases.find((phase) => statusOf(phase) !== "Complete")?.title ?? "All tracked phases complete";
 const generatedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
 const table = phases.map((phase) => {
@@ -52,7 +53,7 @@ const output = `# CARTIVA — Project Status
 > This file is generated from [PHASE_TRACKER.md](PHASE_TRACKER.md) by scripts/generate-project-status.mjs. Do not edit it manually.
 
 **Last generated:** ${generatedAt}  
-**Current focus:** ${currentPhase ? currentPhase.title : "All tracked phases complete"}  
+**Current focus:** ${currentPhase}  
 **Overall verified tasks:** ${completedTasks} / ${totalTasks} (${totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0}%)
 
 | Phase | Status | Verified tasks |
