@@ -37,8 +37,14 @@ RUN apt-get update \
 COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=production-dependencies --chown=node:node /app/apps/backend/node_modules ./apps/backend/node_modules
 COPY --from=build --chown=node:node /app/apps/backend/dist ./apps/backend/dist
-COPY --from=build --chown=node:node /app/prisma-client/client ./apps/backend/node_modules/.prisma/client
+COPY --from=build --chown=node:node /app/prisma-client/client /tmp/prisma-client
 COPY --from=build --chown=node:node /app/apps/backend/package.json ./apps/backend/package.json
+RUN set -eu; \
+    CLIENT_PACKAGE_DIR="$(dirname "$(readlink -f /app/apps/backend/node_modules/@prisma/client)")"; \
+    test -d "$CLIENT_PACKAGE_DIR"; \
+    mkdir -p "$CLIENT_PACKAGE_DIR/../.prisma/client"; \
+    cp -a /tmp/prisma-client/. "$CLIENT_PACKAGE_DIR/../.prisma/client/"; \
+    rm -rf /tmp/prisma-client
 
 WORKDIR /app/apps/backend
 USER node
