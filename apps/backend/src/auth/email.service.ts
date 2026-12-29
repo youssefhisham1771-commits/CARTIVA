@@ -1,7 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 
-type AuthEmailKind = 'verify' | 'reset';
-
 @Injectable()
 export class AuthEmailService {
   async sendVerificationEmail(email: string, token: string): Promise<void> {
@@ -25,8 +23,30 @@ export class AuthEmailService {
   }
 
   private buildUrl(path: string, token: string): string {
-    const origin = process.env.APP_ORIGIN ?? 'http://localhost:3000';
-    const url = new URL(path, origin);
+    const configuredOrigin = process.env.WEB_APP_ORIGIN;
+    const origin = configuredOrigin ??
+      (process.env.NODE_ENV === 'production' ? undefined : 'http://localhost:3001');
+
+    if (!origin) {
+      throw new ServiceUnavailableException('Web application URL is not configured');
+    }
+
+    let baseUrl: URL;
+    try {
+      baseUrl = new URL(origin);
+    } catch {
+      throw new ServiceUnavailableException('Web application URL is invalid');
+    }
+
+    if (
+      !['http:', 'https:'].includes(baseUrl.protocol) ||
+      baseUrl.username ||
+      baseUrl.password
+    ) {
+      throw new ServiceUnavailableException('Web application URL is invalid');
+    }
+
+    const url = new URL(path, baseUrl);
     url.searchParams.set('token', token);
     return url.toString();
   }
@@ -48,7 +68,7 @@ export class AuthEmailService {
       if (process.env.NODE_ENV !== 'production') {
         // Local development only: the link is printed so the flow can be tested without a provider.
         const match = html.match(/href="([^"]+)"/);
-        process.stdout.write(`[CARTIVA DEV EMAIL] to=${to} subject=${subject} link=${match?.[1] ?? '(missing)'}\n`);
+        process.stdout.write(`[CARTIVA DEV EMAIL] to=${to} subject=${subject} link=${match?.[1] ?? '(missing)'}\\n`);
         return;
       }
       throw new ServiceUnavailableException('Email delivery is not configured');
