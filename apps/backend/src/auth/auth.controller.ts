@@ -12,6 +12,7 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterDto } from './dto/register.dto';
+import { AuthRateLimitGuard } from './guards/auth-rate-limit.guard';
 import {
   AuthenticatedRequest,
   JwtAuthGuard,
@@ -21,6 +22,7 @@ import {
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @UseGuards(AuthRateLimitGuard)
   @Post('register')
   register(
     @Body() dto: RegisterDto,
@@ -30,6 +32,7 @@ export class AuthController {
     return this.authService.register(dto, { userAgent, ipAddress });
   }
 
+  @UseGuards(AuthRateLimitGuard)
   @Post('login')
   login(
     @Body() dto: LoginDto,
@@ -39,6 +42,7 @@ export class AuthController {
     return this.authService.login(dto, { userAgent, ipAddress });
   }
 
+  @UseGuards(AuthRateLimitGuard)
   @Post('refresh')
   refresh(@Body() dto: RefreshTokenDto) {
     return this.authService.refresh(dto.refreshToken);
