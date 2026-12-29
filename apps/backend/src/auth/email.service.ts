@@ -68,7 +68,7 @@ export class AuthEmailService {
       if (process.env.NODE_ENV !== 'production') {
         // Local development only: the link is printed so the flow can be tested without a provider.
         const match = html.match(/href="([^"]+)"/);
-        process.stdout.write(`[CARTIVA DEV EMAIL] to=${to} subject=${subject} link=${match?.[1] ?? '(missing)'}\\n`);
+        process.stdout.write(`[CARTIVA DEV EMAIL] to=${to} subject=${subject} link=${match?.[1] ?? '(missing)'}\n`);
         return;
       }
       throw new ServiceUnavailableException('Email delivery is not configured');
