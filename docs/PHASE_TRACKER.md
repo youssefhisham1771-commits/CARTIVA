@@ -5,7 +5,7 @@
 > A checked box means the task is verified, not merely started. Do not check a whole phase because a branch exists or a build passes.
 > Update the current-focus comment below whenever the active development phase changes.
 >
-<!-- current-focus: Phase 02 — Identity and authentication -->
+<!-- current-focus: Phase 01 — Foundation and infrastructure (Docker Compose runtime validation) -->
 
 ## Phase 00 — Product definition and planning
 
@@ -25,6 +25,8 @@
 - [x] Prisma schema, generation and initial migrations established.
 - [x] Backend health endpoint implemented and exercised.
 - [x] Backend build and Prisma validation exercised locally.
+- [x] Production multi-stage Dockerfile and `.dockerignore` added.
+- [x] Local backend container image `cartiva-backend:local` built successfully after Prisma workspace-path fix.
 - [ ] CI workflow uses pnpm and runs the intended validation/test suite reliably.
 - [ ] Global validation, error envelope, structured logging and configuration validation reviewed.
 - [ ] Clean-checkout setup verified from documented instructions.
