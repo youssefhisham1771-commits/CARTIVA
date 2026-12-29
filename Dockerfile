@@ -16,7 +16,11 @@ RUN pnpm install --frozen-lockfile
 
 FROM dependencies AS build
 COPY . .
-RUN pnpm --dir apps/backend prisma:generate
+RUN pnpm --dir apps/backend prisma:generate \\
+    && CLIENT_DIR="$(dirname "$(find /app -type f -path '*/.prisma/client/index.js' -print -quit)")" \\
+    && test -n "$CLIENT_DIR" \\
+    && mkdir -p /app/prisma-client \\
+    && cp -a "$CLIENT_DIR" /app/prisma-client/client
 RUN pnpm --dir apps/backend build
 
 FROM dependencies AS production-dependencies
@@ -33,7 +37,7 @@ RUN apt-get update \
 COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=production-dependencies --chown=node:node /app/apps/backend/node_modules ./apps/backend/node_modules
 COPY --from=build --chown=node:node /app/apps/backend/dist ./apps/backend/dist
-COPY --from=build --chown=node:node /app/apps/backend/node_modules/.prisma ./apps/backend/node_modules/.prisma
+COPY --from=build --chown=node:node /app/prisma-client/client ./apps/backend/node_modules/.prisma/client
 COPY --from=build --chown=node:node /app/apps/backend/package.json ./apps/backend/package.json
 
 WORKDIR /app/apps/backend
