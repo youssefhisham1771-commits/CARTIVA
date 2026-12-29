@@ -49,7 +49,7 @@ const table = phases.map((phase) => {
 
 const output = `# CARTIVA — Project Status
 
-> This file is generated from [PHASE_TRACKER.md](PHASE_TRACKER.md) by `scripts/generate-project-status.mjs`. Do not edit it manually.
+> This file is generated from [PHASE_TRACKER.md](PHASE_TRACKER.md) by scripts/generate-project-status.mjs. Do not edit it manually.
 
 **Last generated:** ${generatedAt}  
 **Current focus:** ${currentPhase ? currentPhase.title : "All tracked phases complete"}  
