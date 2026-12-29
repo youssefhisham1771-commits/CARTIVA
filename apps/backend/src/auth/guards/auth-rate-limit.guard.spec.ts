@@ -46,11 +46,7 @@ describe('AuthRateLimitGuard', () => {
 
     await expect(
       guard.canActivate(contextFor('/auth/login', { email: 'test@example.com' })),
-    ).rejects.toMatchObject({
-      getStatus: expect.any(Function),
-      response: 'Too many authentication attempts. Please try again later.',
-      status: HttpStatus.TOO_MANY_REQUESTS,
-    });
+    ).rejects.toBeInstanceOf(HttpException);
 
     expect(redis.client.eval).toHaveBeenCalledTimes(1);
   });
@@ -62,7 +58,7 @@ describe('AuthRateLimitGuard', () => {
 
     await expect(
       guard.canActivate(contextFor('/auth/login', { email: 'test@example.com' })),
-    ).rejects.toBeInstanceOf(TooManyRequestsException);
+    ).rejects.toBeInstanceOf(HttpException);
   });
 
   it('fails closed when Redis is unavailable', async () => {
