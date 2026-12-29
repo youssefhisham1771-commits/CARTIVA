@@ -22,7 +22,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
             expiresIn: 15 * 60,
           },
           verifyOptions: {
-            algorithms: ['HS256'] as const,
+            algorithms: ['HS256'],
           },
         };
       },
