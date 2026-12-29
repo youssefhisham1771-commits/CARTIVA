@@ -91,7 +91,7 @@ describe('JwtAuthGuard', () => {
       userId: 'user-id',
       revokedAt: null,
       expiresAt: new Date(Date.now() + 60_000),
-      user: { email: 'user@example.com', status: 'ACTIVE' },
+      user: { email: 'user@example.com', status: 'ACTIVE', emailVerifiedAt: new Date() },
     });
 
     const context = createContext('Bearer valid-token');
