@@ -3,6 +3,8 @@
 > **How to use:** check a task only after its implementation and evidence have been reviewed. This file is the human-maintained source for phase progress. The generated `PROJECT_STATUS.md` is rebuilt automatically by GitHub Actions whenever this file changes.
 >
 > A checked box means the task is verified, not merely started. Do not check a whole phase because a branch exists or a build passes.
+>
+> <!-- current-focus: Phase 02 — Identity and authentication -->
 
 ## Phase 00 — Product definition and planning
 
@@ -12,6 +14,7 @@
 - [x] MVP acceptance gates are documented.
 - [ ] User journeys and role/permission matrix reviewed and approved.
 - [ ] MVP launch-country, currency, payment and shipping assumptions validated.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 01 — Foundation and infrastructure
 
@@ -24,6 +27,7 @@
 - [ ] CI workflow uses pnpm and runs the intended validation/test suite reliably.
 - [ ] Global validation, error envelope, structured logging and configuration validation reviewed.
 - [ ] Clean-checkout setup verified from documented instructions.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 02 — Identity and authentication
 
@@ -40,6 +44,7 @@
 - [ ] Logout and revoke-all-sessions implemented and tested.
 - [ ] Rate limiting, brute-force protections and security-event logging reviewed.
 - [ ] Session lifecycle and privileged-account MFA requirements reviewed.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 03 — Multi-tenancy and authorization
 
@@ -51,6 +56,7 @@
 - [ ] PostgreSQL RLS defense-in-depth decision documented and implemented if selected.
 - [ ] Cross-tenant read/write negative tests pass.
 - [ ] Background jobs and connection-pool tenant-context isolation tested.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 04 — Store management and domains
 
@@ -60,6 +66,7 @@
 - [ ] Subdomain routing implemented and tested.
 - [ ] Custom-domain verification and SSL lifecycle implemented.
 - [ ] Store suspension and recovery workflows tested.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 05 — Catalog and inventory
 
@@ -70,6 +77,7 @@
 - [ ] Inventory levels, movements and reservations implemented.
 - [ ] Low-stock and out-of-stock behavior implemented.
 - [ ] Concurrent stock validation prevents overselling.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 06 — Storefront and theme system
 
@@ -80,6 +88,7 @@
 - [ ] SEO metadata, sitemap and robots rules implemented.
 - [ ] Theme configuration and preview/publish workflow implemented.
 - [ ] Draft content is not publicly accessible.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 07 — Cart and checkout
 
@@ -89,6 +98,7 @@
 - [ ] Inventory is validated/reserved safely.
 - [ ] Checkout creates a single-store order.
 - [ ] Idempotency and duplicate-submit tests pass.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 08 — Orders and fulfillment
 
@@ -98,6 +108,7 @@
 - [ ] Cancellation, return and refund workflows implemented.
 - [ ] Shipping integration and tracking implemented.
 - [ ] Order event/audit history implemented.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 09 — Payments and financial system
 
@@ -108,6 +119,7 @@
 - [ ] Versioned commission rules implemented.
 - [ ] Double-entry ledger implemented and reconciled.
 - [ ] Merchant balance and payout workflow validated for launch markets.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 10 — Merchant dashboard
 
@@ -117,6 +129,7 @@
 - [ ] Store settings, themes and domains integrated.
 - [ ] Staff roles and permissions integrated.
 - [ ] Subscription, invoices and billing history integrated.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 11 — Super Admin dashboard
 
@@ -126,6 +139,7 @@
 - [ ] Moderation and support workflows implemented.
 - [ ] Staff permissions and audit logs implemented.
 - [ ] Sensitive support access is controlled and audited.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 12 — Marketplace
 
@@ -134,6 +148,7 @@
 - [ ] Merchant opt-in and approval flow implemented.
 - [ ] Moderation and reporting controls implemented.
 - [ ] Reviews and abuse controls implemented.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 13 — AI Store Builder and visual editor
 
@@ -144,6 +159,7 @@
 - [ ] Drag/reorder, responsive preview and autosave implemented.
 - [ ] Undo/redo, revision history and publishing implemented.
 - [ ] No generated code or arbitrary scripts are executed.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 14 — Analytics and smart notifications
 
@@ -153,6 +169,7 @@
 - [ ] Transactional outbox and aggregation jobs implemented.
 - [ ] In-app/email/push notification adapters implemented.
 - [ ] Retry, deduplication, preferences and delivery telemetry tested.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 15 — Mobile applications
 
@@ -162,6 +179,7 @@
 - [ ] Push notifications and deep links implemented.
 - [ ] Arabic/English and RTL verified.
 - [ ] Android/iOS builds and device tests pass.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 16 — Security, quality and performance
 
@@ -172,6 +190,7 @@
 - [ ] Performance/load tests meet documented targets.
 - [ ] Backup restoration and incident drills pass.
 - [ ] No unresolved critical/high-risk security findings without an accepted mitigation.
+- [ ] Phase exit gate reviewed and accepted with evidence.
 
 ## Phase 17 — Google Cloud deployment and launch
 
@@ -184,3 +203,5 @@
 - [ ] Monitoring, logs and alerts configured.
 - [ ] Rollback and incident runbooks documented.
 - [ ] Production smoke tests and launch-readiness review pass.
+- [ ] Phase exit gate reviewed and accepted with evidence.
+
