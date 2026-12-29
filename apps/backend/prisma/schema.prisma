@@ -11,24 +11,28 @@ enum AccountStatus {
   ACTIVE
   SUSPENDED
 }
+
 enum StoreStatus {
   DRAFT
   ACTIVE
   SUSPENDED
   ARCHIVED
 }
+
 enum MarketplaceStatus {
   PENDING
   APPROVED
   REJECTED
   HIDDEN
 }
+
 enum MembershipStatus {
   INVITED
   ACTIVE
   SUSPENDED
   REMOVED
 }
+
 enum SubscriptionStatus {
   TRIALING
   ACTIVE
@@ -36,34 +40,95 @@ enum SubscriptionStatus {
   CANCELLED
   EXPIRED
 }
+
 enum BillingInterval {
   MONTHLY
   YEARLY
 }
+
 enum DomainType {
   PLATFORM_SUBDOMAIN
   CUSTOM
 }
+
 enum DomainVerificationStatus {
   PENDING
   VERIFIED
   FAILED
 }
 
+enum AuthVerificationPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 model User {
-  id                String                @id @default(uuid()) @db.Uuid
-  email             String                @unique @db.VarChar(320)
-  passwordHash      String?               @map("password_hash")
-  fullName          String                @map("full_name") @db.VarChar(160)
-  status            AccountStatus         @default(ACTIVE)
-  emailVerifiedAt   DateTime?             @map("email_verified_at") @db.Timestamptz(6)
-  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  ownedMerchants    Merchant[]            @relation("MerchantOwner")
-  merchantMemberships MerchantMembership[]
-  storeMemberships  StoreMembership[]
+  id                    String                  @id @default(uuid()) @db.Uuid
+  email                 String                  @unique @db.VarChar(320)
+  passwordHash          String?                 @map("password_hash")
+  fullName              String                  @map("full_name") @db.VarChar(160)
+  status                AccountStatus           @default(ACTIVE)
+  emailVerifiedAt       DateTime?               @map("email_verified_at") @db.Timestamptz(6)
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ownedMerchants        Merchant[]              @relation("MerchantOwner")
+  merchantMemberships   MerchantMembership[]
+  storeMemberships      StoreMembership[]
+  authSessions          AuthSession[]
+  verificationTokens    AuthVerificationToken[]
 
   @@map("users")
+}
+
+model AuthSession {
+  id           String             @id @default(uuid()) @db.Uuid
+  userId       String             @map("user_id") @db.Uuid
+  userAgent    String?            @map("user_agent") @db.VarChar(512)
+  ipAddress    String?            @map("ip_address") @db.VarChar(45)
+  lastUsedAt   DateTime?          @map("last_used_at") @db.Timestamptz(6)
+  expiresAt    DateTime           @map("expires_at") @db.Timestamptz(6)
+  revokedAt    DateTime?          @map("revoked_at") @db.Timestamptz(6)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens AuthRefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("auth_sessions")
+}
+
+model AuthRefreshToken {
+  id            String            @id @default(uuid()) @db.Uuid
+  sessionId     String            @map("session_id") @db.Uuid
+  tokenHash     String            @unique @map("token_hash") @db.Char(64)
+  expiresAt     DateTime          @map("expires_at") @db.Timestamptz(6)
+  consumedAt    DateTime?         @map("consumed_at") @db.Timestamptz(6)
+  revokedAt     DateTime?         @map("revoked_at") @db.Timestamptz(6)
+  replacedById  String?           @unique @map("replaced_by_id") @db.Uuid
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  session       AuthSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  replacedBy    AuthRefreshToken? @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces      AuthRefreshToken? @relation("RefreshTokenRotation")
+
+  @@index([sessionId, revokedAt])
+  @@index([expiresAt])
+  @@map("auth_refresh_tokens")
+}
+
+model AuthVerificationToken {
+  id        String                 @id @default(uuid()) @db.Uuid
+  userId    String                 @map("user_id") @db.Uuid
+  purpose   AuthVerificationPurpose
+  tokenHash String                 @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime               @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime?             @map("consumed_at") @db.Timestamptz(6)
+  createdAt DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, consumedAt])
+  @@index([expiresAt])
+  @@map("auth_verification_tokens")
 }
 
 model Merchant {
@@ -138,25 +203,27 @@ model StoreMembership {
 }
 
 model Plan {
-  id          String         @id @default(uuid()) @db.Uuid
-  code        String         @unique @db.VarChar(64)
-  name        String         @db.VarChar(120)
-  description String?
-  isActive    Boolean        @default(true) @map("is_active")
-  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  features    PlanFeature[]
+  id            String         @id @default(uuid()) @db.Uuid
+  code          String         @unique @db.VarChar(64)
+  name          String         @db.VarChar(120)
+  description   String?
+  isActive      Boolean        @default(true) @map("is_active")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  features      PlanFeature[]
   subscriptions Subscription[]
+
   @@map("plans")
 }
 
 model PlanFeature {
-  id        String   @id @default(uuid()) @db.Uuid
-  planId    String   @map("plan_id") @db.Uuid
+  id         String  @id @default(uuid()) @db.Uuid
+  planId     String  @map("plan_id") @db.Uuid
   featureKey String  @map("feature_key") @db.VarChar(100)
-  enabled   Boolean  @default(true)
+  enabled    Boolean @default(true)
   limitValue Int?    @map("limit_value")
-  metadata  Json     @default("{}")
-  plan      Plan     @relation(fields: [planId], references: [id], onDelete: Cascade)
+  metadata   Json    @default("{}")
+  plan       Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+
   @@unique([planId, featureKey])
   @@map("plan_features")
 }
@@ -169,42 +236,45 @@ model Subscription {
   billingInterval    BillingInterval    @map("billing_interval")
   currency           String             @db.Char(3)
   amount             Decimal            @db.Decimal(20, 4)
-  currentPeriodStart DateTime            @map("current_period_start") @db.Timestamptz(6)
-  currentPeriodEnd   DateTime            @map("current_period_end") @db.Timestamptz(6)
-  trialEnd           DateTime?           @map("trial_end") @db.Timestamptz(6)
-  cancelledAt        DateTime?           @map("cancelled_at") @db.Timestamptz(6)
-  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  store              Store               @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  plan               Plan                @relation(fields: [planId], references: [id], onDelete: Restrict)
+  currentPeriodStart DateTime           @map("current_period_start") @db.Timestamptz(6)
+  currentPeriodEnd   DateTime           @map("current_period_end") @db.Timestamptz(6)
+  trialEnd           DateTime?          @map("trial_end") @db.Timestamptz(6)
+  cancelledAt        DateTime?          @map("cancelled_at") @db.Timestamptz(6)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  store              Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  plan               Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+
   @@index([storeId, status])
   @@map("subscriptions")
 }
 
 model Domain {
-  id                 String                    @id @default(uuid()) @db.Uuid
-  storeId            String                    @map("store_id") @db.Uuid
-  hostname           String                    @unique @db.VarChar(253)
+  id                 String                   @id @default(uuid()) @db.Uuid
+  storeId            String                   @map("store_id") @db.Uuid
+  hostname           String                   @unique @db.VarChar(253)
   type               DomainType
-  verificationStatus DomainVerificationStatus  @default(PENDING) @map("verification_status")
-  sslStatus          String                    @default("PENDING") @map("ssl_status") @db.VarChar(32)
-  isPrimary          Boolean                   @default(false) @map("is_primary")
-  createdAt          DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
-  store              Store                     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  verificationStatus DomainVerificationStatus @default(PENDING) @map("verification_status")
+  sslStatus          String                   @default("PENDING") @map("ssl_status") @db.VarChar(32)
+  isPrimary          Boolean                  @default(false) @map("is_primary")
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  store              Store                    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
   @@index([storeId])
   @@map("domains")
 }
 
 model Product {
-  id          String   @id @default(uuid()) @db.Uuid
-  storeId     String   @map("store_id") @db.Uuid
-  name        String   @db.VarChar(240)
-  slug        String   @db.VarChar(240)
+  id          String          @id @default(uuid()) @db.Uuid
+  storeId     String          @map("store_id") @db.Uuid
+  name        String          @db.VarChar(240)
+  slug        String          @db.VarChar(240)
   description String?
-  status      String   @default("DRAFT") @db.VarChar(32)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  status      String          @default("DRAFT") @db.VarChar(32)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  store       Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
   variants    ProductVariant[]
+
   @@unique([id, storeId])
   @@unique([storeId, slug])
   @@index([storeId, status])
@@ -212,18 +282,19 @@ model Product {
 }
 
 model ProductVariant {
-  id              String   @id @default(uuid()) @db.Uuid
-  storeId         String   @map("store_id") @db.Uuid
-  productId       String   @map("product_id") @db.Uuid
-  sku             String   @db.VarChar(100)
-  barcode         String?  @db.VarChar(100)
-  priceAmount     Decimal  @map("price_amount") @db.Decimal(20, 4)
+  id              String  @id @default(uuid()) @db.Uuid
+  storeId         String  @map("store_id") @db.Uuid
+  productId       String  @map("product_id") @db.Uuid
+  sku             String  @db.VarChar(100)
+  barcode         String? @db.VarChar(100)
+  priceAmount     Decimal @map("price_amount") @db.Decimal(20, 4)
   compareAtAmount Decimal? @map("compare_at_amount") @db.Decimal(20, 4)
   costAmount      Decimal? @map("cost_amount") @db.Decimal(20, 4)
-  currency        String   @db.Char(3)
-  attributes      Json     @default("{}")
-  status          String   @default("ACTIVE") @db.VarChar(32)
-  product         Product  @relation(fields: [productId, storeId], references: [id, storeId], onDelete: Cascade)
+  currency        String  @db.Char(3)
+  attributes      Json    @default("{}")
+  status          String  @default("ACTIVE") @db.VarChar(32)
+  product         Product @relation(fields: [productId, storeId], references: [id, storeId], onDelete: Cascade)
+
   @@unique([storeId, sku])
   @@index([storeId, productId])
   @@map("product_variants")
