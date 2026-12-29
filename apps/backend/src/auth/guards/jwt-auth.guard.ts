@@ -65,6 +65,7 @@ export class JwtAuthGuard implements CanActivate {
           select: {
             email: true,
             status: true,
+            emailVerifiedAt: true,
           },
         },
       },
@@ -75,7 +76,8 @@ export class JwtAuthGuard implements CanActivate {
       session.userId !== payload.sub ||
       session.revokedAt ||
       session.expiresAt <= new Date() ||
-      session.user.status !== 'ACTIVE'
+      session.user.status !== 'ACTIVE' ||
+      !session.user.emailVerifiedAt
     ) {
       throw new UnauthorizedException('Session is no longer active');
     }
