@@ -17,6 +17,9 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const allowedOrigins = getAllowedOrigins();
 
+  // Do not expose the underlying Express framework in response headers.
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
+
   app.enableCors({
     origin: (origin, callback) => {
       // Native apps and server-to-server requests may not send an Origin header.
