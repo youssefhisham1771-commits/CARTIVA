@@ -4,9 +4,10 @@ import { HealthController } from './health.controller';
 import { PrismaModule } from './prisma.module';
 import { RedisModule } from './redis.module';
 import { MerchantsModule } from './merchants/merchants.module';
+import { TenancyModule } from './tenancy/tenancy.module';
 
 @Module({
-  imports: [AuthModule, PrismaModule, RedisModule, MerchantsModule],
+  imports: [AuthModule, PrismaModule, RedisModule, MerchantsModule, TenancyModule],
   controllers: [HealthController],
 })
 export class AppModule {}
