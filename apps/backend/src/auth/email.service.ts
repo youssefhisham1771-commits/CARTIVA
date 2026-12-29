@@ -1,0 +1,76 @@
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+
+type AuthEmailKind = 'verify' | 'reset';
+
+@Injectable()
+export class AuthEmailService {
+  async sendVerificationEmail(email: string, token: string): Promise<void> {
+    const url = this.buildUrl('/verify-email', token);
+    await this.send(email, 'Verify your CARTIVA email', this.message(
+      'Verify your email address',
+      'Confirm your email to finish creating your CARTIVA account.',
+      url,
+      'Verify email',
+    ));
+  }
+
+  async sendPasswordResetEmail(email: string, token: string): Promise<void> {
+    const url = this.buildUrl('/reset-password', token);
+    await this.send(email, 'Reset your CARTIVA password', this.message(
+      'Reset your password',
+      'Use the link below to choose a new CARTIVA password. If you did not request this, you can ignore this email.',
+      url,
+      'Reset password',
+    ));
+  }
+
+  private buildUrl(path: string, token: string): string {
+    const origin = process.env.APP_ORIGIN ?? 'http://localhost:3000';
+    const url = new URL(path, origin);
+    url.searchParams.set('token', token);
+    return url.toString();
+  }
+
+  private message(title: string, description: string, url: string, action: string): string {
+    return `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#172033">
+      <h2>${title}</h2><p>${description}</p>
+      <p><a href="${url}" style="display:inline-block;padding:12px 18px;background:#172033;color:#fff;text-decoration:none;border-radius:6px">${action}</a></p>
+      <p>If the button does not work, copy this link:</p><p>${url}</p>
+      <p>This link is single-use and expires automatically.</p>
+    </body></html>`;
+  }
+
+  private async send(to: string, subject: string, html: string): Promise<void> {
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = process.env.EMAIL_FROM;
+
+    if (!apiKey || !from) {
+      if (process.env.NODE_ENV !== 'production') {
+        // Local development only: the link is printed so the flow can be tested without a provider.
+        const match = html.match(/href="([^"]+)"/);
+        process.stdout.write(`[CARTIVA DEV EMAIL] to=${to} subject=${subject} link=${match?.[1] ?? '(missing)'}\n`);
+        return;
+      }
+      throw new ServiceUnavailableException('Email delivery is not configured');
+    }
+
+    let response: Response;
+    try {
+      response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ from, to: [to], subject, html }),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new ServiceUnavailableException('Email delivery is temporarily unavailable');
+    }
+
+    if (!response.ok) {
+      throw new ServiceUnavailableException('Email delivery is temporarily unavailable');
+    }
+  }
+}
