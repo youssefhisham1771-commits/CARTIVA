@@ -349,29 +349,28 @@ Release scope is a planning baseline, not a promise of dates. Country availabili
 
 Any material change to tenancy, authentication, financial accounting, domain routing, AI execution boundaries or deployment architecture must be documented in an ADR under `docs/ADR/`. Update the PRD/architecture/database/security documents when implementation decisions change. Do not mark a phase complete solely because code was committed or a build passed.
 
+## 7. Current implementation snapshot — 2026-12-30
 
-## 7. Current implementation snapshot — 2026-12-29
+**Active focus:** Phase 03 — Multi-tenancy and authorization, specifically PostgreSQL RLS and cross-store isolation validation. Phase 01 still has remaining foundation/CI exit-gate work; development has advanced into tenancy while those items remain open.
 
-**Active focus:** Phase 01 — Foundation and infrastructure, specifically Docker Compose runtime validation.
+### Verified implementation evidence
+- Local workspace is at `E:\CARTIVA`; pnpm dependencies and lockfile are present.
+- Prisma Client generation succeeded (Prisma 6.19.3) and the schema loaded successfully.
+- Backend health endpoint previously returned `status: ok`, with PostgreSQL and Redis both reporting `ok`.
+- Docker backend image `cartiva-backend:local` was built successfully after correcting the Prisma workspace path.
+- Authentication work exists on the separate `feature/authentication` branch; its tracker currently records 7/14 verified tasks.
+- Tenancy implementation exists on `feature/tenancy-foundation`: `StoreMembershipGuard`, `CurrentStore` decorator, `StoreScopedPrismaService`, their unit specs, and a PostgreSQL RLS migration.
+- Store membership is resolved server-side for the authenticated user and active store membership; the request's store ID is not treated as authorization by itself.
+- RLS migration applies to `subscriptions`, `domains`, `products`, and `product_variants`. The user confirmed `product_variants` has both row security and forced row security enabled.
+- Subscription RLS tests previously passed for cross-store read, update and insert isolation. Temporary test-data cleanup was verified with zero remaining test plans, users, merchants, stores and subscriptions.
 
-### Verified progress
-- Project workspace is located locally at `E:\CARTIVA`.
-- pnpm workspace dependencies installed and lockfile generated.
-- Prisma Client generation completed successfully (Prisma 6.19.3).
-- Prisma schema loaded successfully.
-- Backend Dockerfile and `.dockerignore` are present on `feature/google-cloud-foundation`.
-- Docker image `cartiva-backend:local` built successfully after fixing the Prisma workspace path.
-- NestJS build and Prisma generation completed during the container build.
-- Authentication work is tracked separately on `feature/authentication`; the tracker records 7 of 14 authentication tasks as verified, but the phase exit gate is not complete.
-- Blueprint automation exists on `docs/project-blueprint-automation`; its pull request is still open and has not yet been merged.
-
-### Current blockers / unverified checks
-- Docker Compose service configuration and live container status still need verification.
-- PostgreSQL and Redis runtime connectivity from the backend container still need verification.
-- Backend health/readiness endpoint must be exercised against the running stack.
-- The docs automation pull request must be merged into the agreed integration branch before its tracker becomes the canonical project status in the active development branch.
-- Google Cloud resources have not been provisioned. The candidate region `me-central1` (Doha) remains under evaluation, not a final deployment commitment.
+### Remaining validation / blockers
+- Product-variant cross-store read/write behavior has not yet been fully tested; RLS being enabled/forced is not proof that every policy path behaves correctly.
+- Tenant Guard integration and API-level cross-tenant negative tests remain outstanding.
+- Background jobs and connection-pool tenant-context isolation remain unverified.
+- CI/package-manager alignment, clean-checkout validation and Phase 01 exit gate remain open.
+- Blueprint automation changes are still on `docs/project-blueprint-automation` and PR #2 is open; they are not yet merged into `feature/google-cloud-foundation`.
+- No Google Cloud production resources are provisioned; region and cost decisions remain subject to validation.
 
 ### Next checkpoint
-Run `docker compose config --services`, then `docker compose ps`; start the stack if configuration is valid, inspect container logs, and verify PostgreSQL, Redis, and the API health endpoint. Do not begin cloud provisioning before local runtime validation and region/cost review.
-
+Finish product-variant RLS read/write isolation tests, then exercise the NestJS guard and scoped Prisma service through API-level cross-tenant tests. Verify tenant context is transaction-local and does not leak across pooled connections or background jobs. Keep all negative tests and cleanup evidence before checking the corresponding phase tasks.
