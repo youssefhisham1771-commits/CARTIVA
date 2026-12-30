@@ -5,7 +5,7 @@
 > A checked box means the task is verified, not merely started. Do not check a whole phase because a branch exists or a build passes.
 > Update the current-focus comment below whenever the active development phase changes.
 >
-<!-- current-focus: Phase 01 — Foundation and infrastructure (Docker Compose runtime validation) -->
+<!-- current-focus: Phase 03 — Multi-tenancy and authorization (PostgreSQL RLS and cross-store isolation validation) -->
 
 ## Phase 00 — Product definition and planning
 
@@ -27,6 +27,7 @@
 - [x] Backend build and Prisma validation exercised locally.
 - [x] Production multi-stage Dockerfile and `.dockerignore` added.
 - [x] Local backend container image `cartiva-backend:local` built successfully after Prisma workspace-path fix.
+- [x] Backend health endpoint confirmed PostgreSQL and Redis connectivity (`status: ok`, database: ok, redis: ok).
 - [ ] CI workflow uses pnpm and runs the intended validation/test suite reliably.
 - [ ] Global validation, error envelope, structured logging and configuration validation reviewed.
 - [ ] Clean-checkout setup verified from documented instructions.
@@ -51,12 +52,12 @@
 
 ## Phase 03 — Multi-tenancy and authorization
 
-- [ ] Tenant/merchant/store/membership data model implemented.
-- [ ] Tenant context resolved from trusted server-side identity.
-- [ ] Tenant and resource authorization guards implemented.
+- [x] Tenant/merchant/store/membership data model implemented.
+- [x] Tenant context resolved from trusted server-side membership lookup; client store ID is only a lookup selector.
+- [x] Store membership authorization guard implemented with active-membership enforcement.
 - [ ] Role and permission model implemented and tested.
 - [ ] Tenant-scoped queries and composite constraints reviewed.
-- [ ] PostgreSQL RLS defense-in-depth decision documented and implemented if selected.
+- [x] PostgreSQL RLS defense-in-depth implemented for subscriptions, domains, products and product_variants; database flags confirmed enabled and forced.
 - [ ] Cross-tenant read/write negative tests pass.
 - [ ] Background jobs and connection-pool tenant-context isolation tested.
 - [ ] Phase exit gate reviewed and accepted with evidence.
