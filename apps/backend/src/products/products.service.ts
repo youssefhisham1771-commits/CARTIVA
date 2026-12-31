@@ -26,7 +26,6 @@ export class ProductsService {
             variants: dto.variants?.length
               ? {
                   create: dto.variants.map((variant) => ({
-                    storeId: store.storeId,
                     sku: variant.sku,
                     barcode: variant.barcode,
                     priceAmount: new Prisma.Decimal(variant.priceAmount),
