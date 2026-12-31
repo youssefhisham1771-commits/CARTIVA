@@ -1,38 +1,45 @@
-# Roadmap — Foundation v0.1
+# CARTIVA Roadmap
 
-## Sprint 0: Foundation
-- Monorepo and tooling
-- Docker PostgreSQL + Redis
-- NestJS bootstrap and health endpoint
-- Prisma schema and migration baseline
-- CI build/validation workflow
-- Architecture and security documentation
+This file is a concise release-oriented index. The authoritative phase-by-phase task list is [MASTER_BLUEPRINT.md](MASTER_BLUEPRINT.md), and verified execution progress is tracked in [PHASE_TRACKER.md](PHASE_TRACKER.md).
 
-## Sprint 1: Identity
-- Registration/login, email verification, password reset
-- Sessions, MFA-ready design, RBAC
-- Auth integration tests
+## MVP — first usable commercial release
 
-## Sprint 2: Tenancy
-- Merchant/store onboarding
-- Memberships and tenant context
-- RLS and cross-tenant isolation tests
+1. Foundation and reproducible infrastructure.
+2. Identity and authentication.
+3. Multi-tenancy and authorization.
+4. Store management and domain routing.
+5. Product catalog and inventory.
+6. Basic storefront and themes.
+7. Cart and checkout.
+8. Orders and fulfillment.
+9. Initial payment integration and financial controls.
+10. Merchant dashboard.
+11. Minimal Super Admin operations.
+12. Google Cloud staging and production deployment.
 
-## Sprint 3: Commerce
-- Catalog, variants, inventory, cart, checkout and orders
+## V1 — commercial platform
 
-## Sprint 4: Monetization
-- Plans, subscriptions, payment adapters, commission rules, ledger and payout-provider evaluation
+- Subscription lifecycle and billing.
+- Versioned commissions, ledger and merchant payouts.
+- Custom domains and richer theme system.
+- Visual page editor.
+- Staff management and permissions.
+- Business analytics and smart notifications.
+- Marketplace discovery and moderation.
+- Merchant mobile application.
 
-## Sprint 5: Storefront and editor
-- Domain verification, themes, versioned page schema, visual editor, preview/publish
+## V2 — advanced platform
 
-## Sprint 6: Advanced capabilities
-- AI Store Builder with structured validated drafts
-- Business Intelligence aggregation and dashboards
-- Smart Notifications via transactional outbox and channel adapters
+- AI Store Builder.
+- Advanced Business Intelligence.
+- Expanded marketplace and automation.
+- Additional payment and shipping integrations.
+- Wider international expansion and scalability improvements.
 
-## Sprint 7: Applications and launch
-- Merchant/customer Flutter apps
-- Windows/macOS merchant builds
-- Marketplace, security review, performance, observability and production rollout
+## Delivery rules
+
+- Do not start a dependent phase before its prerequisite exit gate is met.
+- Each feature must pass the [Definition of Done](DEFINITION_OF_DONE.md).
+- Update the phase tracker only with verified evidence.
+- Record material architecture changes in `docs/ADR/`.
+- Do not treat planned services or integrations as implemented until tested in the target environment.
