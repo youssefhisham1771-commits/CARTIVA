@@ -102,4 +102,55 @@ describe('StoreMembershipGuard', () => {
     );
     expect(prisma.storeMembership.findFirst).not.toHaveBeenCalled();
   });
+  it('rejects an inactive membership', async () => {
+    prisma.storeMembership.findFirst.mockResolvedValue(null);
+    const { context } = createContext('store-inactive');
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.storeMembership.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          storeId: 'store-inactive',
+          userId: 'user-123',
+          status: 'ACTIVE',
+        },
+      }),
+    );
+  });
+
+  it('rejects an empty or whitespace-only store header', async () => {
+    const { context } = createContext('   ');
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(prisma.storeMembership.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('overwrites any client-supplied store context with the verified membership', async () => {
+    prisma.storeMembership.findFirst.mockResolvedValue({
+      id: 'membership-verified',
+      storeId: 'store-verified',
+      role: 'MANAGER',
+      store: { merchantId: 'merchant-verified' },
+    });
+    const { context, request } = createContext('store-verified');
+    request.storeContext = {
+      storeId: 'attacker-store',
+      merchantId: 'attacker-merchant',
+      membershipId: 'attacker-membership',
+      role: 'OWNER',
+    };
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(request.storeContext).toEqual({
+      storeId: 'store-verified',
+      merchantId: 'merchant-verified',
+      membershipId: 'membership-verified',
+      role: 'MANAGER',
+    });
+  });
+
 });
