@@ -19,15 +19,15 @@ export class CreateProductVariantDto {
   @MaxLength(100)
   barcode?: string;
 
-  @Matches(/^\\d+(\\.\\d{1,4})?$/)
+  @Matches(/^\d+(\.\d{1,4})?$/)
   priceAmount!: string;
 
   @IsOptional()
-  @Matches(/^\\d+(\\.\\d{1,4})?$/)
+  @Matches(/^\d+(\.\d{1,4})?$/)
   compareAtAmount?: string;
 
   @IsOptional()
-  @Matches(/^\\d+(\\.\\d{1,4})?$/)
+  @Matches(/^\d+(\.\d{1,4})?$/)
   costAmount?: string;
 
   @Matches(/^[A-Z]{3}$/)
