@@ -37,7 +37,7 @@ export class ProductsService {
                       ? new Prisma.Decimal(variant.costAmount)
                       : undefined,
                     currency: variant.currency,
-                    attributes: variant.attributes ?? {},
+                    attributes: (variant.attributes ?? {}) as Prisma.InputJsonValue,
                   })),
                 }
               : undefined,
