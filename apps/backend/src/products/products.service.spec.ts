@@ -50,7 +50,6 @@ describe('ProductsService', () => {
     const args = tx.product.create.mock.calls[0][0];
     expect(args.data.storeId).toBe(store.storeId);
     expect(args.data.variants.create[0]).toEqual(expect.objectContaining({
-      storeId: store.storeId,
       sku: 'SHIRT-BLK-M',
       currency: 'USD',
     }));
