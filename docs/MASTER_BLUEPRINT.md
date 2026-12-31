@@ -1,7 +1,7 @@
 # CARTIVA — Master Development Blueprint
 
 **Document version:** 1.0  
-**Last reviewed:** 2026-12-29  
+**Last reviewed:** 2026-12-31  
 **Product:** Global multi-tenant commerce SaaS  
 **Status:** Living document  
 **Source of truth:** This repository
@@ -349,9 +349,9 @@ Release scope is a planning baseline, not a promise of dates. Country availabili
 
 Any material change to tenancy, authentication, financial accounting, domain routing, AI execution boundaries or deployment architecture must be documented in an ADR under `docs/ADR/`. Update the PRD/architecture/database/security documents when implementation decisions change. Do not mark a phase complete solely because code was committed or a build passed.
 
-## 7. Current implementation snapshot — 2026-12-30
+## 7. Current implementation snapshot — 2026-12-31
 
-**Active focus:** Phase 03 — Multi-tenancy and authorization, specifically PostgreSQL RLS and cross-store isolation validation. Phase 01 still has remaining foundation/CI exit-gate work; development has advanced into tenancy while those items remain open.
+**Active focus (reviewed 2026-12-31):** Phase 03 — Multi-tenancy and authorization, specifically PostgreSQL RLS and cross-store isolation validation. Phase 01 still has remaining foundation/CI exit-gate work; development has advanced into tenancy while those items remain open.
 
 ### Verified implementation evidence
 - Local workspace is at `E:\CARTIVA`; pnpm dependencies and lockfile are present.
