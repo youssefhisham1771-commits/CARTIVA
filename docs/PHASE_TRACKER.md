@@ -6,6 +6,8 @@
 > Update the current-focus comment below whenever the active development phase changes.
 >
 <!-- current-focus: Phase 03 — Multi-tenancy and authorization (PostgreSQL RLS and cross-store isolation validation) -->
+>
+> **Checkpoint reviewed:** 2026-12-31. No new test evidence was supplied since the previous checkpoint; verified task counts remain unchanged. Do not mark product-variant isolation, API-level tenant isolation, background-job isolation, or phase exit gates complete until their tests pass.
 
 ## Phase 00 — Product definition and planning
 
