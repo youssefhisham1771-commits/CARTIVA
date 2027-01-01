@@ -1,7 +1,7 @@
 # CARTIVA — Master Development Blueprint
 
 **Document version:** 1.0  
-**Last reviewed:** 2026-12-31  
+**Last reviewed:** 2027-01-01  
 **Product:** Global multi-tenant commerce SaaS  
 **Status:** Living document  
 **Source of truth:** This repository
