@@ -349,28 +349,33 @@ Release scope is a planning baseline, not a promise of dates. Country availabili
 
 Any material change to tenancy, authentication, financial accounting, domain routing, AI execution boundaries or deployment architecture must be documented in an ADR under `docs/ADR/`. Update the PRD/architecture/database/security documents when implementation decisions change. Do not mark a phase complete solely because code was committed or a build passed.
 
-## 7. Current implementation snapshot — 2026-12-31
+## 7. Current implementation snapshot — 2027-01-01
 
-**Active focus (reviewed 2026-12-31):** Phase 03 — Multi-tenancy and authorization, specifically PostgreSQL RLS and cross-store isolation validation. Phase 01 still has remaining foundation/CI exit-gate work; development has advanced into tenancy while those items remain open.
+**Active focus:** Phase 03 — Multi-tenancy and authorization. Product API implementation and local API/test validation have progressed, but the database-level cross-store RLS proof and Phase 03 exit gate remain open. Phase 01 also retains CI and clean-checkout work.
 
-### Verified implementation evidence
-- Local workspace is at `E:\CARTIVA`; pnpm dependencies and lockfile are present.
-- Prisma Client generation succeeded (Prisma 6.19.3) and the schema loaded successfully.
-- Backend health endpoint previously returned `status: ok`, with PostgreSQL and Redis both reporting `ok`.
-- Docker backend image `cartiva-backend:local` was built successfully after correcting the Prisma workspace path.
-- Authentication work exists on the separate `feature/authentication` branch; its tracker currently records 7/14 verified tasks.
-- Tenancy implementation exists on `feature/tenancy-foundation`: `StoreMembershipGuard`, `CurrentStore` decorator, `StoreScopedPrismaService`, their unit specs, and a PostgreSQL RLS migration.
-- Store membership is resolved server-side for the authenticated user and active store membership; the request's store ID is not treated as authorization by itself.
-- RLS migration applies to `subscriptions`, `domains`, `products`, and `product_variants`. The user confirmed `product_variants` has both row security and forced row security enabled.
-- Subscription RLS tests previously passed for cross-store read, update and insert isolation. Temporary test-data cleanup was verified with zero remaining test plans, users, merchants, stores and subscriptions.
+### Verified repository state
+- Latest remote implementation branch: `feature/tenancy-foundation`.
+- Latest remote commit at review time: `a5848ab` — `fix(backend): allow store ID header in CORS` (2027-01-01).
+- Recent tenancy/product fixes include Prisma JSON input typing, JWT/Prisma module wiring, decimal validation, and deriving variant store scope through the parent product relation.
+- Products module and store-scoped product endpoints are registered in the NestJS backend.
+- CORS now allows the store ID request header used by the web client.
+- The backend build command `pnpm --dir apps/backend build` succeeded in the current local working session.
+- The latest local Jest run reported 3 passing suites: Products API e2e, authentication service, and store-scoped Prisma service. The API negative case returned the expected `403 Forbidden` for the unauthorized store request.
+- These latest test results were observed in the local working session; confirm the corresponding test files and commits are pushed before treating them as remote CI evidence.
 
-### Remaining validation / blockers
-- Product-variant cross-store read/write behavior has not yet been fully tested; RLS being enabled/forced is not proof that every policy path behaves correctly.
-- Tenant Guard integration and API-level cross-tenant negative tests remain outstanding.
-- Background jobs and connection-pool tenant-context isolation remain unverified.
-- CI/package-manager alignment, clean-checkout validation and Phase 01 exit gate remain open.
-- Blueprint automation changes are still on `docs/project-blueprint-automation` and PR #2 is open; they are not yet merged into `feature/google-cloud-foundation`.
-- No Google Cloud production resources are provisioned; region and cost decisions remain subject to validation.
+### Database security state — important distinction
+- `product_variants` has RLS and FORCE RLS enabled, and the `product_variants_store_isolation` policy exists.
+- The application database role `cartiva_app` is a non-superuser without `BYPASSRLS`; the local `commerce` role is privileged and must not be used to claim application-role isolation.
+- A true cross-store SQL RLS test has **not** completed. Temporary Store B/Product B fixture setup failed on required `updated_at` columns before the read/update/insert assertions were reached; each attempt was rolled back.
+- Therefore, do not mark database-level product-variant RLS behavior or the Phase 03 isolation exit gate complete based only on RLS flags, policy existence, unit tests, or an API 403.
+
+### Remaining work
+1. Complete a transaction-scoped Store B/Product B/Variant B fixture with all required timestamps, run the read/update/insert isolation assertions as `cartiva_app`, and roll back.
+2. Preserve the passing API-level cross-store 403 test in a committed, pushed test file and confirm it in CI.
+3. Complete the broader tenant-guard/API negative cases, including unauthorized reads and writes for each tenant-owned resource.
+4. Verify transaction-local tenant context does not leak across pooled connections and background jobs.
+5. Finish Phase 01 CI, clean-checkout and validation exit-gate work.
+6. Re-run the generated blueprint status check after tracker changes.
 
 ### Next checkpoint
-Finish product-variant RLS read/write isolation tests, then exercise the NestJS guard and scoped Prisma service through API-level cross-tenant tests. Verify tenant context is transaction-local and does not leak across pooled connections or background jobs. Keep all negative tests and cleanup evidence before checking the corresponding phase tasks.
+Prioritize the database RLS cross-store test using the non-bypass application role. Only after the fixture reaches and passes the actual SELECT/UPDATE/INSERT assertions should the relevant Phase 03 tracker item be checked. Then confirm the API e2e tests are committed and CI-green, and test pooled-connection/background-job isolation.
