@@ -1,3 +1,4 @@
+
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
@@ -10,8 +11,12 @@ import { AuthRateLimitGuard } from '../auth/guards/auth-rate-limit.guard';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const SESSION_ID = '22222222-2222-4222-8222-222222222222';
+
 const STORE_ID = '33333333-3333-4333-8333-333333333333';
+const STORE_B_ID = '77777777-7777-4777-8777-777777777777';
+
 const PRODUCT_ID = '44444444-4444-4444-8444-444444444444';
+const PRODUCT_B_ID = '88888888-8888-4888-8888-888888888888';
 
 describe('Products API (E2E)', () => {
   let app: INestApplication;
@@ -69,6 +74,7 @@ describe('Products API (E2E)', () => {
     app = moduleRef.createNestApplication();
 
     app.setGlobalPrefix('api/v1');
+
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -120,6 +126,10 @@ describe('Products API (E2E)', () => {
   afterAll(async () => {
     await app.close();
   });
+
+  // ==========================================
+  // POST /api/v1/products
+  // ==========================================
 
   describe('POST /api/v1/products', () => {
     it('creates a product for an authenticated store member', async () => {
@@ -180,6 +190,48 @@ describe('Products API (E2E)', () => {
       expect(tx.product.create).not.toHaveBeenCalled();
     });
 
+    it('rejects a user from Store A when requesting Store B', async () => {
+      prismaMock.storeMembership.findFirst.mockResolvedValue(null);
+
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-store-id', STORE_B_ID)
+        .send({
+          name: 'Unauthorized Product',
+          slug: 'unauthorized-product',
+        });
+
+      expect(response.status).toBe(403);
+
+      expect(prismaMock.storeMembership.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            storeId: STORE_B_ID,
+            userId: USER_ID,
+            status: 'ACTIVE',
+          },
+        }),
+      );
+
+      expect(tx.product.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a client-supplied storeId', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-store-id', STORE_ID)
+        .send({
+          name: 'Injected Store Product',
+          slug: 'injected-store-product',
+          storeId: STORE_B_ID,
+        });
+
+      expect(response.status).toBe(400);
+      expect(tx.product.create).not.toHaveBeenCalled();
+    });
+
     it('rejects invalid product data', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/v1/products')
@@ -196,6 +248,38 @@ describe('Products API (E2E)', () => {
     });
   });
 
+  // ==========================================
+  // GET /api/v1/products
+  // ==========================================
+
+  describe('GET /api/v1/products', () => {
+    it('returns products scoped to the current store', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-store-id', STORE_ID);
+
+      expect(response.status).toBe(200);
+
+      expect(tx.product.findMany).toHaveBeenCalledWith({
+        where: { storeId: STORE_ID },
+        include: { variants: true },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      });
+
+      expect(
+        response.body.every(
+          (product: { storeId: string }) => product.storeId === STORE_ID,
+        ),
+      ).toBe(true);
+    });
+  });
+
+  // ==========================================
+  // GET /api/v1/products/:id
+  // ==========================================
+
   describe('GET /api/v1/products/:id', () => {
     it('returns 404 when the product is not found in the current store', async () => {
       const response = await request(app.getHttpServer())
@@ -204,6 +288,7 @@ describe('Products API (E2E)', () => {
         .set('x-store-id', STORE_ID);
 
       expect(response.status).toBe(404);
+
       expect(tx.product.findFirst).toHaveBeenCalledWith({
         where: {
           id: PRODUCT_ID,
@@ -212,6 +297,22 @@ describe('Products API (E2E)', () => {
         include: { variants: true },
       });
     });
+
+    it('does not expose a product belonging to Store B', async () => {
+      const response = await request(app.getHttpServer())
+        .get(`/api/v1/products/${PRODUCT_B_ID}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-store-id', STORE_ID);
+
+      expect(response.status).toBe(404);
+
+      expect(tx.product.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: PRODUCT_B_ID,
+          storeId: STORE_ID,
+        },
+        include: { variants: true },
+      });
+    });
   });
 });
-
