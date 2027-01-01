@@ -7,7 +7,7 @@
 >
 <!-- current-focus: Phase 03 — Multi-tenancy and authorization (PostgreSQL RLS and cross-store isolation validation) -->
 >
-> **Checkpoint reviewed:** 2026-12-31. No new test evidence was supplied since the previous checkpoint; verified task counts remain unchanged. Do not mark product-variant isolation, API-level tenant isolation, background-job isolation, or phase exit gates complete until their tests pass.
+> **Checkpoint reviewed:** 2027-01-01. Products API work and local validation have advanced. Backend build passed; the latest local Jest run reported 3 passing suites (Products API e2e, auth service, store-scoped Prisma service), and an unauthorized store API request returned the expected 403. These local results must be committed/pushed and confirmed in CI before being treated as remote evidence. Database-level cross-store RLS assertions for product_variants remain incomplete: temporary fixture setup failed on required updated_at fields before assertions ran and the transactions were rolled back. Keep the tracker counts unchanged until durable evidence is available.
 
 ## Phase 00 — Product definition and planning
 
