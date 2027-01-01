@@ -2,7 +2,7 @@
 
 > This file is generated from [PHASE_TRACKER.md](PHASE_TRACKER.md) by scripts/generate-project-status.mjs. Do not edit it manually.
 
-**Last generated:** 2026-12-31T07:55:00Z  
+**Last generated:** 2027-01-01T15:45:00Z  
 **Current focus:** Phase 03 — Multi-tenancy and authorization (PostgreSQL RLS and cross-store isolation validation)  
 **Overall verified tasks:** 24 / 148 (16%)
 
