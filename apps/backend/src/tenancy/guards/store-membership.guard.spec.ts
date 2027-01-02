@@ -87,7 +87,9 @@ describe('StoreMembershipGuard', () => {
       permissions: [],
       store: { merchantId: 'merchant-123' },
     });
-    prisma.merchantMembership.findFirst.mockResolvedValue({ id: 'merchant-membership-123' });
+    prisma.merchantMembership.findFirst.mockResolvedValue({
+      id: 'merchant-membership-123',
+    });
     const { context, request } = createContext('store-123');
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -109,6 +111,7 @@ describe('StoreMembershipGuard', () => {
     );
     expect(prisma.storeMembership.findFirst).not.toHaveBeenCalled();
   });
+
   it('rejects an inactive membership', async () => {
     prisma.storeMembership.findFirst.mockResolvedValue(null);
     const { context } = createContext('store-inactive');
@@ -144,7 +147,9 @@ describe('StoreMembershipGuard', () => {
       permissions: [],
       store: { merchantId: 'merchant-verified' },
     });
-    prisma.merchantMembership.findFirst.mockResolvedValue({ id: 'merchant-membership-verified' });
+    prisma.merchantMembership.findFirst.mockResolvedValue({
+      id: 'merchant-membership-verified',
+    });
     const { context, request } = createContext('store-verified');
     request.storeContext = {
       storeId: 'attacker-store',
@@ -160,18 +165,111 @@ describe('StoreMembershipGuard', () => {
       merchantId: 'merchant-verified',
       membershipId: 'membership-verified',
       role: 'MANAGER',
-      permissions: ['products.view', 'products.manage', 'orders.view', 'orders.manage', 'reports.view'],
+      permissions: [
+        'products.view',
+        'products.manage',
+        'orders.view',
+        'orders.manage',
+        'reports.view',
+      ],
     });
   });
 
   it('rejects a store member when merchant membership is inactive', async () => {
     prisma.storeMembership.findFirst.mockResolvedValue({
-      id: 'membership-123', storeId: 'store-123', role: 'OWNER', permissions: [],
+      id: 'membership-123',
+      storeId: 'store-123',
+      role: 'OWNER',
+      permissions: [],
       store: { merchantId: 'merchant-123' },
     });
     prisma.merchantMembership.findFirst.mockResolvedValue(null);
     const { context } = createContext('store-123');
-    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(prisma.merchantMembership.findFirst).toHaveBeenCalledWith({
+      where: {
+        merchantId: 'merchant-123',
+        userId: 'user-123',
+        status: 'ACTIVE',
+      },
+      select: { id: true },
+    });
   });
 
+  it('resolves the expected permissions for ADMIN role', async () => {
+    prisma.storeMembership.findFirst.mockResolvedValue({
+      id: 'membership-admin',
+      storeId: 'store-admin',
+      role: 'ADMIN',
+      permissions: [],
+      store: { merchantId: 'merchant-admin' },
+    });
+    prisma.merchantMembership.findFirst.mockResolvedValue({
+      id: 'merchant-membership-admin',
+    });
+    const { context, request } = createContext('store-admin');
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+
+    expect(request.storeContext?.permissions).toEqual([
+      'store.manage',
+      'products.view',
+      'products.manage',
+      'orders.view',
+      'orders.manage',
+      'reports.view',
+      'staff.view',
+      'staff.manage',
+    ]);
+  });
+
+  it('filters invalid and duplicate custom permissions for STAFF', async () => {
+    prisma.storeMembership.findFirst.mockResolvedValue({
+      id: 'membership-staff',
+      storeId: 'store-staff',
+      role: 'STAFF',
+      permissions: [
+        'products.view',
+        'products.view',
+        'orders.view',
+        'staff.manage',
+        'store.manage',
+        123,
+        null,
+      ],
+      store: { merchantId: 'merchant-staff' },
+    });
+    prisma.merchantMembership.findFirst.mockResolvedValue({
+      id: 'merchant-membership-staff',
+    });
+    const { context, request } = createContext('store-staff');
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+
+    expect(request.storeContext?.permissions).toEqual([
+      'products.view',
+      'orders.view',
+    ]);
+  });
+
+  it('assigns no permissions to an unknown role', async () => {
+    prisma.storeMembership.findFirst.mockResolvedValue({
+      id: 'membership-unknown',
+      storeId: 'store-unknown',
+      role: 'UNKNOWN_ROLE',
+      permissions: ['products.manage'],
+      store: { merchantId: 'merchant-unknown' },
+    });
+    prisma.merchantMembership.findFirst.mockResolvedValue({
+      id: 'merchant-membership-unknown',
+    });
+    const { context, request } = createContext('store-unknown');
+
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+
+    expect(request.storeContext?.permissions).toEqual([]);
+  });
 });
