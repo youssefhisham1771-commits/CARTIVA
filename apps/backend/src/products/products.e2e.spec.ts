@@ -243,6 +243,25 @@ describe('Products API (E2E)', () => {
       expect(tx.product.create).not.toHaveBeenCalled();
     });
 
+    it('allows a staff member with products.manage permission to create a product', async () => {
+      prismaMock.storeMembership.findFirst.mockResolvedValue({
+        id: '55555555-5555-4555-8555-555555555555',
+        storeId: STORE_ID,
+        role: 'STAFF',
+        permissions: ['products.manage'],
+        store: { merchantId: '66666666-6666-4666-8666-666666666666' },
+      });
+
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-store-id', STORE_ID)
+        .send({ name: 'Staff Product', slug: 'staff-product' });
+
+      expect(response.status).toBe(201);
+      expect(tx.product.create).toHaveBeenCalledTimes(1);
+    });
+
     it('rejects a store member whose merchant membership is inactive', async () => {
       prismaMock.merchantMembership.findFirst.mockResolvedValue(null);
 
@@ -292,6 +311,24 @@ describe('Products API (E2E)', () => {
   // ==========================================
 
   describe('GET /api/v1/products', () => {
+    it('rejects a staff member without products.view permission', async () => {
+      prismaMock.storeMembership.findFirst.mockResolvedValue({
+        id: '55555555-5555-4555-8555-555555555555',
+        storeId: STORE_ID,
+        role: 'STAFF',
+        permissions: ['products.manage'],
+        store: { merchantId: '66666666-6666-4666-8666-666666666666' },
+      });
+
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-store-id', STORE_ID);
+
+      expect(response.status).toBe(403);
+      expect(tx.product.findMany).not.toHaveBeenCalled();
+    });
+
     it('returns products scoped to the current store', async () => {
       const response = await request(app.getHttpServer())
         .get('/api/v1/products')
