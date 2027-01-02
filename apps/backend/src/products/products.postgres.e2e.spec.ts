@@ -286,7 +286,7 @@ describe('Products API (PostgreSQL integration)', () => {
       FROM pg_class c
       JOIN pg_namespace n ON n.oid = c.relnamespace
       WHERE n.nspname = 'public'
-        AND c.relname IN ('products', 'product_variants', 'domains', 'subscriptions')
+        AND c.relname IN ('products', 'product_variants', 'domains', 'subscriptions', 'merchants', 'merchant_memberships', 'stores', 'store_memberships')
     `;
     expect(forced).toHaveLength(8);
     expect(forced.every((row) => row.force_rls)).toBe(true);
