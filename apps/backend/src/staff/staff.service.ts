@@ -12,7 +12,6 @@ import { AuthEmailService } from '../auth/email.service';
 import { PrismaService } from '../prisma.service';
 import { StoreContext } from '../tenancy/guards/store-membership.guard';
 import { StoreScopedPrismaService } from '../tenancy/services/store-scoped-prisma.service';
-import { AcceptInvitationDto } from './dto/accept-invitation.dto';
 import { CreateInvitationDto } from './dto/create-invitation.dto';
 import { UpdateMembershipDto } from './dto/update-membership.dto';
 
