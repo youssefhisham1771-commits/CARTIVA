@@ -246,6 +246,9 @@ export class StaffService {
       if (existing?.status === MembershipStatus.ACTIVE) {
         throw new ConflictException('You are already an active member of this store');
       }
+      if (existing?.role.toUpperCase() === 'OWNER') {
+        throw new ForbiddenException('An owner membership cannot be replaced by an invitation');
+      }
 
       const consumed = await tx.storeInvitation.updateMany({
         where: {
