@@ -192,6 +192,31 @@ describe('Products API (PostgreSQL integration)', () => {
     expect(response.body.variants[0].sku).toBe(`SKU-${suffix.slice(0, 8)}`);
   });
 
+  it('limits the runtime database role to the operations the API currently needs', async () => {
+    const privileges = await prisma.$queryRaw<Array<{
+      users_delete: boolean;
+      products_update: boolean;
+      products_delete: boolean;
+      domains_select: boolean;
+      subscriptions_select: boolean;
+    }>>`
+      SELECT
+        has_table_privilege(current_user, 'public.users', 'DELETE') AS users_delete,
+        has_table_privilege(current_user, 'public.products', 'UPDATE') AS products_update,
+        has_table_privilege(current_user, 'public.products', 'DELETE') AS products_delete,
+        has_table_privilege(current_user, 'public.domains', 'SELECT') AS domains_select,
+        has_table_privilege(current_user, 'public.subscriptions', 'SELECT') AS subscriptions_select
+    `;
+
+    expect(privileges[0]).toEqual({
+      users_delete: false,
+      products_update: false,
+      products_delete: false,
+      domains_select: false,
+      subscriptions_select: false,
+    });
+  });
+
   it('does not retain app.current_store_id after a transaction returns its connection', async () => {
     await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT set_config('app.current_store_id', ${storeAId}, true)`;
