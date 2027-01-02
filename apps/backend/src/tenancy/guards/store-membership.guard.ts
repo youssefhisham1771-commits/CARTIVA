@@ -5,8 +5,8 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma.service';
 import { AuthenticatedRequest } from '../../auth/guards/jwt-auth.guard';
+import { UserScopedPrismaService } from '../services/user-scoped-prisma.service';
 
 export interface StoreContext {
   storeId: string;
@@ -67,7 +67,7 @@ function resolvePermissions(role: string, value: unknown): string[] {
 
 @Injectable()
 export class StoreMembershipGuard implements CanActivate {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly userPrisma: UserScopedPrismaService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<StoreScopedRequest>();
@@ -78,49 +78,54 @@ export class StoreMembershipGuard implements CanActivate {
       throw new BadRequestException('A valid x-store-id header is required');
     }
 
-    const membership = await this.prisma.storeMembership.findFirst({
-      where: {
-        storeId,
-        userId: request.user.userId,
-        status: 'ACTIVE',
-      },
-      select: {
-        id: true,
-        storeId: true,
-        role: true,
-        permissions: true,
-        store: {
-          select: {
-            merchantId: true,
+    request.storeContext = await this.userPrisma.run(
+      request.user.userId,
+      async (tx) => {
+        const membership = await tx.storeMembership.findFirst({
+          where: {
+            storeId,
+            userId: request.user.userId,
+            status: 'ACTIVE',
           },
-        },
+          select: {
+            id: true,
+            storeId: true,
+            role: true,
+            permissions: true,
+            store: {
+              select: {
+                merchantId: true,
+              },
+            },
+          },
+        });
+
+        if (!membership) {
+          throw new ForbiddenException('You do not have access to this store');
+        }
+
+        const merchantMembership = await tx.merchantMembership.findFirst({
+          where: {
+            merchantId: membership.store.merchantId,
+            userId: request.user.userId,
+            status: 'ACTIVE',
+          },
+          select: { id: true },
+        });
+
+        if (!merchantMembership) {
+          throw new ForbiddenException('You do not have active access to this merchant');
+        }
+
+        return {
+          storeId: membership.storeId,
+          merchantId: membership.store.merchantId,
+          membershipId: membership.id,
+          role: membership.role,
+          permissions: resolvePermissions(membership.role, membership.permissions),
+        };
       },
-    });
-
-    if (!membership) {
-      throw new ForbiddenException('You do not have access to this store');
-    }
-
-    const merchantMembership = await this.prisma.merchantMembership.findFirst({
-      where: {
-        merchantId: membership.store.merchantId,
-        userId: request.user.userId,
-        status: 'ACTIVE',
-      },
-      select: { id: true },
-    });
-
-    if (!merchantMembership) {
-      throw new ForbiddenException('You do not have active access to this merchant');
-    }
-
-    request.storeContext = {
-      storeId: membership.storeId,
-      merchantId: membership.store.merchantId,
-      membershipId: membership.id,
-      role: membership.role,
-      permissions: resolvePermissions(membership.role, membership.permissions),
-    };
+    );
 
     return true;
   }
