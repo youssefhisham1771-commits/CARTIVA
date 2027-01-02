@@ -115,8 +115,8 @@ jobs:
 
       - name: Run backend tests with restricted database credentials
         env:
-          DATABASE_URL: postgresql://cartiva_app:ci_app_password@127.0.0.1:5432/cartiva_ci?schema=public
-          DIRECT_URL: postgresql://cartiva_app:ci_app_password@127.0.0.1:5432/cartiva_ci?schema=public
+          DATABASE_URL: postgresql://cartiva_app:ci_app_password@127.0.0.1:5432/cartiva_ci?schema=public&connection_limit=1
+          DIRECT_URL: postgresql://cartiva_app:ci_app_password@127.0.0.1:5432/cartiva_ci?schema=public&connection_limit=1
         run: pnpm --dir apps/backend exec jest --runInBand
 
   docker-build:
