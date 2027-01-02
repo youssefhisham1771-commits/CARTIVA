@@ -3,7 +3,7 @@ import {
   ExecutionContext,
   ForbiddenException,
 } from '@nestjs/common';
-import { PrismaService } from '../../prisma.service';
+import { UserScopedPrismaService } from '../services/user-scoped-prisma.service';
 import {
   StoreMembershipGuard,
   StoreScopedRequest,
@@ -17,6 +17,10 @@ describe('StoreMembershipGuard', () => {
     merchantMembership: {
       findFirst: jest.fn(),
     },
+  };
+
+  const userPrisma = {
+    run: jest.fn(async (_userId: string, operation: (tx: typeof prisma) => Promise<unknown>) => operation(prisma)),
   };
 
   let guard: StoreMembershipGuard;
@@ -44,7 +48,8 @@ describe('StoreMembershipGuard', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    guard = new StoreMembershipGuard(prisma as unknown as PrismaService);
+    userPrisma.run.mockImplementation(async (_userId, operation) => operation(prisma));
+    guard = new StoreMembershipGuard(userPrisma as unknown as UserScopedPrismaService);
   });
 
   it('rejects requests without a store context header', async () => {

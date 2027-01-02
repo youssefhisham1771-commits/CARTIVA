@@ -21,6 +21,7 @@ on:
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,9 +32,41 @@ concurrency:
 
 jobs:
   validate-and-test:
+    name: Validate, migrate and test backend
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci_migrator
+          POSTGRES_PASSWORD: ci_migrator_password
+          POSTGRES_DB: cartiva_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_migrator -d cartiva_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
-      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/cartiva_ci?schema=public
+      NODE_ENV: test
+      DATABASE_URL: postgresql://ci_migrator:ci_migrator_password@127.0.0.1:5432/cartiva_ci?schema=public
+      DIRECT_URL: postgresql://ci_migrator:ci_migrator_password@127.0.0.1:5432/cartiva_ci?schema=public
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_ACCESS_SECRET: cartiva-ci-only-secret-at-least-32-characters-long
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -59,13 +92,56 @@ jobs:
       - name: Generate Prisma Client
         run: pnpm --dir apps/backend prisma:generate
 
+      - name: Create restricted runtime database role
+        env:
+          PGPASSWORD: ci_migrator_password
+        run: |
+          psql -h 127.0.0.1 -U ci_migrator -d cartiva_ci -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE cartiva_app LOGIN PASSWORD 'ci_app_password'
+            NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+          GRANT CONNECT ON DATABASE cartiva_ci TO cartiva_app;
+          GRANT USAGE ON SCHEMA public TO cartiva_app;
+          SQL
+
+      - name: Apply migrations to a fresh PostgreSQL database
+        run: pnpm --dir apps/backend exec prisma migrate deploy
+
+      - name: Grant least-privilege runtime table access
+        env:
+          PGPASSWORD: ci_migrator_password
+        run: |
+          psql -h 127.0.0.1 -U ci_migrator -d cartiva_ci -v ON_ERROR_STOP=1 <<'SQL'
+          GRANT SELECT, INSERT, UPDATE ON TABLE
+            users,
+            auth_sessions,
+            auth_refresh_tokens,
+            auth_verification_tokens
+            TO cartiva_app;
+          GRANT SELECT, INSERT ON TABLE
+            merchants,
+            merchant_memberships,
+            stores,
+            store_memberships,
+            products,
+            product_variants,
+            store_invitations
+            TO cartiva_app;
+          GRANT UPDATE (status) ON TABLE merchant_memberships TO cartiva_app;
+          GRANT UPDATE (status, role, permissions) ON TABLE store_memberships TO cartiva_app;
+          GRANT UPDATE (accepted_at, revoked_at) ON TABLE store_invitations TO cartiva_app;
+          SQL
+
       - name: Build backend
         run: pnpm --dir apps/backend build
 
-      - name: Run backend tests
-        run: pnpm --dir apps/backend test -- --runInBand
+      - name: Run backend tests with restricted database credentials
+        env:
+          DATABASE_URL: postgresql://cartiva_app:ci_app_password@127.0.0.1:5432/cartiva_ci?schema=public&connection_limit=1
+          DIRECT_URL: postgresql://cartiva_app:ci_app_password@127.0.0.1:5432/cartiva_ci?schema=public&connection_limit=1
+        run: pnpm --dir apps/backend exec jest --runInBand
 
   docker-build:
+    name: Build backend Docker image
     runs-on: ubuntu-latest
     needs: validate-and-test
     steps:

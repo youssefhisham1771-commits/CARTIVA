@@ -1,6 +1,6 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma.service';
+import { UserScopedPrismaService } from '../tenancy/services/user-scoped-prisma.service';
 import { CreateMerchantDto } from './dto/create-merchant.dto';
 import { MerchantsService } from './merchants.service';
 
@@ -18,11 +18,15 @@ describe('MerchantsService', () => {
       findMany: jest.fn(),
     },
   };
+  const userPrisma = {
+    run: jest.fn(async (_userId: string, operation: (tx: any) => Promise<unknown>) => operation(prisma)),
+  };
   let service: MerchantsService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new MerchantsService(prisma as PrismaService);
+    userPrisma.run.mockImplementation(async (_userId, operation) => operation(prisma));
+    service = new MerchantsService(userPrisma as unknown as UserScopedPrismaService);
   });
 
   it('creates a merchant, first store, and active owner memberships in one nested write', async () => {

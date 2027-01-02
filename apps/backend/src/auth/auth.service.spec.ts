@@ -254,8 +254,14 @@ describe('AuthService', () => {
     };
     transactionWith(tx);
     await expect(service.logout(userId, sessionId)).resolves.toEqual({ success: true });
-    expect(tx.authSession.updateMany).toHaveBeenCalled();
-    expect(tx.authRefreshToken.updateMany).toHaveBeenCalled();
+    expect(tx.authSession.updateMany).toHaveBeenCalledWith({
+      where: { id: sessionId, userId, revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+    expect(tx.authRefreshToken.updateMany).toHaveBeenCalledWith({
+      where: { sessionId, revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
   });
 
   it('returns only public fields for the current active verified user', async () => {
