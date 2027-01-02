@@ -199,7 +199,7 @@ describe('Products API (E2E)', () => {
     });
 
     it('rejects a user from Store A when requesting Store B', async () => {
-      prismaMock.storeMembership.findFirst.mockResolvedValue(null);
+      tx.storeMembership.findFirst.mockResolvedValue(null);
 
       const response = await request(app.getHttpServer())
         .post('/api/v1/products')
@@ -246,7 +246,7 @@ describe('Products API (E2E)', () => {
     });
 
     it('allows a staff member with products.manage permission to create a product', async () => {
-      prismaMock.storeMembership.findFirst.mockResolvedValue({
+      tx.storeMembership.findFirst.mockResolvedValue({
         id: '55555555-5555-4555-8555-555555555555',
         storeId: STORE_ID,
         role: 'STAFF',
@@ -314,7 +314,7 @@ describe('Products API (E2E)', () => {
 
   describe('GET /api/v1/products', () => {
     it('rejects a staff member without products.view permission', async () => {
-      prismaMock.storeMembership.findFirst.mockResolvedValue({
+      tx.storeMembership.findFirst.mockResolvedValue({
         id: '55555555-5555-4555-8555-555555555555',
         storeId: STORE_ID,
         role: 'STAFF',
