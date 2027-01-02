@@ -192,10 +192,11 @@ model StoreMembership {
   id        String           @id @default(uuid()) @db.Uuid
   storeId   String           @map("store_id") @db.Uuid
   userId    String           @map("user_id") @db.Uuid
-  role      String           @db.VarChar(64)
-  status    MembershipStatus @default(INVITED)
-  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  store     Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  role        String           @db.VarChar(64)
+  permissions Json             @default("[]")
+  status      MembershipStatus @default(INVITED)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  store       Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([storeId, userId])
