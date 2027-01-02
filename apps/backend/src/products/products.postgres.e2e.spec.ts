@@ -292,6 +292,15 @@ describe('Products API (PostgreSQL integration)', () => {
     expect(forced.every((row) => row.force_rls)).toBe(true);
   });
 
+  it('enforces store membership at the database layer for non-owner users', async () => {
+    const visible = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.current_user_id', ${secondUserId}, true)`;
+      return tx.store.findMany({ where: { id: storeAId } });
+    });
+
+    expect(visible).toHaveLength(0);
+  });
+
   it('denies tenant-owned merchant and store records when no authenticated user context is set', async () => {
     const visible = await prisma.$transaction(async (tx) => {
       const [merchants, merchantMemberships, stores, storeMemberships] =
