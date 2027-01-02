@@ -3,10 +3,10 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request = require('supertest');
 
-import { AppModule } from '../../app.module';
-import { PrismaService } from '../../prisma.service';
-import { AuthService } from '../auth.service';
-import { AuthEmailService } from '../email.service';
+import { AppModule } from '../app.module';
+import { PrismaService } from '../prisma.service';
+import { AuthService } from './auth.service';
+import { AuthEmailService } from './email.service';
 
 describe('Auth lifecycle (PostgreSQL integration)', () => {
   let app: INestApplication | undefined;
@@ -83,15 +83,12 @@ describe('Auth lifecycle (PostgreSQL integration)', () => {
     expect(rotated.refreshToken).toBeTruthy();
     expect(rotated.refreshToken).not.toBe(login.refreshToken);
 
-    const payload = await app!.getHttpServer();
-    expect(payload).toBeDefined();
-
     await expect(auth.refresh(login.refreshToken)).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
 
     const session = await prisma.authSession.findFirst({
-      where: { user: { email } },
+      where: { userId: login.user.id },
       include: { refreshTokens: true },
     });
 
