@@ -101,14 +101,31 @@ jobs:
             NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
           GRANT CONNECT ON DATABASE cartiva_ci TO cartiva_app;
           GRANT USAGE ON SCHEMA public TO cartiva_app;
-          ALTER DEFAULT PRIVILEGES FOR ROLE ci_migrator IN SCHEMA public
-            GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO cartiva_app;
-          ALTER DEFAULT PRIVILEGES FOR ROLE ci_migrator IN SCHEMA public
-            GRANT USAGE, SELECT ON SEQUENCES TO cartiva_app;
           SQL
 
       - name: Apply migrations to a fresh PostgreSQL database
         run: pnpm --dir apps/backend exec prisma migrate deploy
+
+      - name: Grant least-privilege runtime table access
+        env:
+          PGPASSWORD: ci_migrator_password
+        run: |
+          psql -h 127.0.0.1 -U ci_migrator -d cartiva_ci -v ON_ERROR_STOP=1 <<'SQL'
+          GRANT SELECT, INSERT, UPDATE ON TABLE
+            users,
+            auth_sessions,
+            auth_refresh_tokens,
+            auth_verification_tokens
+            TO cartiva_app;
+          GRANT SELECT, INSERT ON TABLE
+            merchants,
+            merchant_memberships,
+            stores,
+            store_memberships,
+            products,
+            product_variants
+            TO cartiva_app;
+          SQL
 
       - name: Build backend
         run: pnpm --dir apps/backend build
