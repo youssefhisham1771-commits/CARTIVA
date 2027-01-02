@@ -12,6 +12,23 @@ export class AuthEmailService {
     ));
   }
 
+  async sendStoreInvitationEmail(email: string, token: string, storeName: string): Promise<void> {
+    const url = this.buildUrl('/accept-store-invitation', token);
+    const safeStoreName = storeName.replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    })[character] ?? character);
+    await this.send(email, `Invitation to join ${safeStoreName} on CARTIVA`, this.message(
+      'You have been invited to a CARTIVA store',
+      `You were invited to join ${safeStoreName}. Sign in with this email address to accept the invitation.`,
+      url,
+      'Accept invitation',
+    ));
+  }
+
   async sendPasswordResetEmail(email: string, token: string): Promise<void> {
     const url = this.buildUrl('/reset-password', token);
     await this.send(email, 'Reset your CARTIVA password', this.message(
