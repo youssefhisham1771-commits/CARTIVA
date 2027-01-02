@@ -17,6 +17,11 @@ describe('Products API (PostgreSQL integration)', () => {
   let storeAId: string;
   let storeBId: string;
   let productBId: string;
+  let secondUserId: string;
+  let secondSessionId: string;
+  let secondStoreId: string;
+  let secondMerchantId: string;
+  let secondAccessToken: string;
 
   const suffix = randomUUID();
   const now = new Date();
@@ -126,6 +131,60 @@ describe('Products API (PostgreSQL integration)', () => {
       `store-b-${suffix.slice(0, 8)}`,
     );
     productBId = productB.id;
+
+    // A separate merchant/user pair proves merchant-list and store access scoping.
+    secondUserId = randomUUID();
+    secondSessionId = randomUUID();
+    const secondUser = await prisma.user.create({
+      data: {
+        id: secondUserId,
+        email: `integration-second-${suffix}@cartiva.test`,
+        fullName: 'CARTIVA Second Integration User',
+        emailVerifiedAt: now,
+      },
+    });
+    const secondMerchant = await prisma.merchant.create({
+      data: {
+        ownerUserId: secondUser.id,
+        businessName: `Second Merchant ${suffix.slice(0, 8)}`,
+        countryCode: 'EG',
+        memberships: {
+          create: {
+            userId: secondUser.id,
+            role: 'OWNER',
+            status: 'ACTIVE',
+          },
+        },
+      },
+    });
+    secondMerchantId = secondMerchant.id;
+    const secondStore = await prisma.store.create({
+      data: {
+        merchantId: secondMerchant.id,
+        name: 'Second User Store',
+        slug: `integration-second-${suffix.slice(0, 8)}`,
+        memberships: {
+          create: {
+            userId: secondUser.id,
+            role: 'OWNER',
+            status: 'ACTIVE',
+            permissions: [],
+          },
+        },
+      },
+    });
+    secondStoreId = secondStore.id;
+    await prisma.authSession.create({
+      data: {
+        id: secondSessionId,
+        userId: secondUser.id,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    secondAccessToken = await jwt.signAsync({
+      sub: secondUser.id,
+      sid: secondSessionId,
+    });
   }, 30000);
 
   afterAll(async () => {
@@ -152,6 +211,75 @@ describe('Products API (PostgreSQL integration)', () => {
     expect(response.status).toBe(403);
   });
 
+  it('lists only merchants the authenticated user belongs to', async () => {
+    const firstUserResponse = await request(app.getHttpServer())
+      .get('/api/v1/merchants')
+      .set('Authorization', `Bearer ${accessToken}`);
+
+    expect(firstUserResponse.status).toBe(200);
+    expect(firstUserResponse.body.map((merchant: { id: string }) => merchant.id))
+      .toContain(expect.any(String));
+    expect(firstUserResponse.body.some(
+      (merchant: { id: string }) => merchant.id === secondMerchantId,
+    )).toBe(false);
+
+    const secondUserResponse = await request(app.getHttpServer())
+      .get('/api/v1/merchants')
+      .set('Authorization', `Bearer ${secondAccessToken}`);
+
+    expect(secondUserResponse.status).toBe(200);
+    expect(secondUserResponse.body.map((merchant: { id: string }) => merchant.id))
+      .toEqual([secondMerchantId]);
+    expect(secondUserResponse.body.some(
+      (merchant: { id: string }) => merchant.id === (undefined as unknown as string),
+    )).toBe(false);
+  });
+
+  it('rejects cross-merchant store access even when the caller has a different active store membership', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/v1/products')
+      .set('Authorization', `Bearer ${secondAccessToken}`)
+      .set('x-store-id', storeAId);
+
+    expect(response.status).toBe(403);
+  });
+
+  it('keeps all four store-owned tables protected by enabled and forced RLS', async () => {
+    const policies = await prisma.$queryRaw<Array<{
+      tablename: string;
+      rowsecurity: boolean;
+      policy_count: bigint;
+    }>>`
+      SELECT
+        c.relname AS tablename,
+        c.relrowsecurity AS rowsecurity,
+        COUNT(p.policyname) AS policy_count
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      LEFT JOIN pg_policies p
+        ON p.schemaname = n.nspname AND p.tablename = c.relname
+      WHERE n.nspname = 'public'
+        AND c.relname IN ('products', 'product_variants', 'domains', 'subscriptions')
+      GROUP BY c.relname, c.relrowsecurity
+    `;
+
+    expect(policies).toHaveLength(4);
+    for (const policy of policies) {
+      expect(policy.rowsecurity).toBe(true);
+      expect(Number(policy.policy_count)).toBeGreaterThanOrEqual(1);
+    }
+
+    const forced = await prisma.$queryRaw<Array<{ tablename: string; force_rls: boolean }>>`
+      SELECT c.relname AS tablename, c.relforcerowsecurity AS force_rls
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public'
+        AND c.relname IN ('products', 'product_variants', 'domains', 'subscriptions')
+    `;
+    expect(forced).toHaveLength(4);
+    expect(forced.every((row) => row.force_rls)).toBe(true);
+  });
+
   it('does not reveal another store product through the HTTP API', async () => {
     const response = await request(app.getHttpServer())
       .get(`/api/v1/products/${productBId}`)
@@ -168,6 +296,12 @@ describe('Products API (PostgreSQL integration)', () => {
     });
 
     expect(visible).toHaveLength(0);
+
+    const hiddenVariants = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.current_store_id', ${storeAId}, true)`;
+      return tx.productVariant.findMany({ where: { storeId: storeBId } });
+    });
+    expect(hiddenVariants).toHaveLength(0);
   });
 
   it('creates a product and variant through HTTP using the transaction-local tenant context', async () => {
