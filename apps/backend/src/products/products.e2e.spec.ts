@@ -54,6 +54,9 @@ describe('Products API (E2E)', () => {
     storeMembership: {
       findFirst: jest.fn(),
     },
+    merchantMembership: {
+      findFirst: jest.fn(),
+    },
   };
 
   beforeAll(async () => {
@@ -112,10 +115,13 @@ describe('Products API (E2E)', () => {
       id: '55555555-5555-4555-8555-555555555555',
       storeId: STORE_ID,
       role: 'OWNER',
+      permissions: [],
       store: {
         merchantId: '66666666-6666-4666-8666-666666666666',
       },
     });
+
+    prismaMock.merchantMembership.findFirst.mockResolvedValue({ id: '99999999-9999-4999-8999-999999999999' });
 
     tx.$queryRaw.mockResolvedValue([]);
     tx.product.create.mockResolvedValue(mockProduct);
