@@ -18,6 +18,7 @@ describe('StoreScopedPrismaService', () => {
     merchantId: 'merchant-123',
     membershipId: 'membership-123',
     role: 'OWNER',
+    permissions: [],
   };
 
   beforeEach(() => {
