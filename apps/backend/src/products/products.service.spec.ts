@@ -11,6 +11,7 @@ describe('ProductsService', () => {
     merchantId: 'merchant-1',
     membershipId: 'membership-1',
     role: 'OWNER',
+    permissions: [],
   };
   const tx = {
     product: {
