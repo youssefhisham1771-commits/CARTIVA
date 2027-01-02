@@ -162,6 +162,12 @@ describe('Store staff API (PostgreSQL integration)', () => {
   it('accepts an invitation only for the verified matching email and activates store and merchant membership', async () => {
     await request(app!.getHttpServer())
       .post('/api/v1/staff/invitations/accept')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .send({ token: invitationToken })
+      .expect(401);
+
+    await request(app!.getHttpServer())
+      .post('/api/v1/staff/invitations/accept')
       .set('Authorization', `Bearer ${invitedUserToken}`)
       .send({ token: invitationToken })
       .expect(201);
