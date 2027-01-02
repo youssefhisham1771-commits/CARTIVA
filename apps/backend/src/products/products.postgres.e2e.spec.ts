@@ -20,6 +20,7 @@ describe('Products API (PostgreSQL integration)', () => {
   let secondUserId: string;
   let secondSessionId: string;
   let secondStoreId: string;
+  let firstMerchantId: string;
   let secondMerchantId: string;
   let secondAccessToken: string;
 
@@ -82,6 +83,8 @@ describe('Products API (PostgreSQL integration)', () => {
         countryCode: 'EG',
       },
     });
+
+    firstMerchantId = merchant.id;
 
     await prisma.merchantMembership.create({
       data: { merchantId: merchant.id, userId: user.id, role: 'OWNER', status: 'ACTIVE' },
@@ -218,7 +221,7 @@ describe('Products API (PostgreSQL integration)', () => {
 
     expect(firstUserResponse.status).toBe(200);
     expect(firstUserResponse.body.map((merchant: { id: string }) => merchant.id))
-      .toContain(expect.any(String));
+      .toEqual([firstMerchantId]);
     expect(firstUserResponse.body.some(
       (merchant: { id: string }) => merchant.id === secondMerchantId,
     )).toBe(false);
@@ -231,7 +234,7 @@ describe('Products API (PostgreSQL integration)', () => {
     expect(secondUserResponse.body.map((merchant: { id: string }) => merchant.id))
       .toEqual([secondMerchantId]);
     expect(secondUserResponse.body.some(
-      (merchant: { id: string }) => merchant.id === (undefined as unknown as string),
+      (merchant: { id: string }) => merchant.id === firstMerchantId,
     )).toBe(false);
   });
 
