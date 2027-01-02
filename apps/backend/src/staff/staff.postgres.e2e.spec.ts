@@ -201,6 +201,70 @@ describe('Store staff API (PostgreSQL integration)', () => {
       .expect(401);
   });
 
+  it('allows the owner to change another member role and remove that member without deleting the row', async () => {
+    const members = await request(app!.getHttpServer())
+      .get('/api/v1/staff')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('x-store-id', storeId)
+      .expect(200);
+    const invited = members.body.find((member: { user: { id: string } }) =>
+      member.user.id === invitedUserId,
+    );
+    expect(invited).toBeDefined();
+
+    const updated = await request(app!.getHttpServer())
+      .patch(`/api/v1/staff/${invited.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('x-store-id', storeId)
+      .send({ role: 'MANAGER' })
+      .expect(200);
+    expect(updated.body.role).toBe('MANAGER');
+
+    await request(app!.getHttpServer())
+      .delete(`/api/v1/staff/${invited.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('x-store-id', storeId)
+      .expect(200);
+
+    const remaining = await request(app!.getHttpServer())
+      .get('/api/v1/staff')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('x-store-id', storeId)
+      .expect(200);
+    expect(remaining.body).toHaveLength(1);
+
+    await request(app!.getHttpServer())
+      .get('/api/v1/products')
+      .set('Authorization', `Bearer ${invitedUserToken}`)
+      .set('x-store-id', storeId)
+      .expect(403);
+  });
+
+  it('allows pending invitations to be revoked by an authorized store manager', async () => {
+    const created = await request(app!.getHttpServer())
+      .post('/api/v1/staff/invitations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('x-store-id', storeId)
+      .send({
+        email: `revoke-${suffix}@cartiva.test`,
+        role: 'STAFF',
+      })
+      .expect(201);
+
+    await request(app!.getHttpServer())
+      .delete(`/api/v1/staff/invitations/${created.body.id}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('x-store-id', storeId)
+      .expect(200);
+
+    const pending = await request(app!.getHttpServer())
+      .get('/api/v1/staff/invitations')
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .set('x-store-id', storeId)
+      .expect(200);
+    expect(pending.body).toHaveLength(0);
+  });
+
   it('does not allow an administrator to grant the OWNER role through invitations', async () => {
     await request(app!.getHttpServer())
       .post('/api/v1/staff/invitations')
