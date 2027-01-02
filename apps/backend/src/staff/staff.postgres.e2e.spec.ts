@@ -66,12 +66,14 @@ describe('Store staff API (PostgreSQL integration)', () => {
     const ownerEmail = `staff-owner-${suffix}@cartiva.test`;
     const invitedEmail = `staff-invitee-${suffix}@cartiva.test`;
 
-    await prisma.user.createMany({
-      data: [
-        { id: ownerUserId, email: ownerEmail, fullName: 'Staff Owner', emailVerifiedAt: now },
-        { id: invitedUserId, email: invitedEmail, fullName: 'Invited Staff', emailVerifiedAt: now },
-      ],
-    });
+    await Promise.all([
+      prisma.user.create({
+        data: { id: ownerUserId, email: ownerEmail, fullName: 'Staff Owner', emailVerifiedAt: now },
+      }),
+      prisma.user.create({
+        data: { id: invitedUserId, email: invitedEmail, fullName: 'Invited Staff', emailVerifiedAt: now },
+      }),
+    ]);
 
     const fixture = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT set_config('app.current_user_id', ${ownerUserId}, true)`;
