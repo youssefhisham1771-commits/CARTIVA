@@ -14,6 +14,9 @@ describe('StoreMembershipGuard', () => {
     storeMembership: {
       findFirst: jest.fn(),
     },
+    merchantMembership: {
+      findFirst: jest.fn(),
+    },
   };
 
   let guard: StoreMembershipGuard;
@@ -70,6 +73,7 @@ describe('StoreMembershipGuard', () => {
         id: true,
         storeId: true,
         role: true,
+        permissions: true,
         store: { select: { merchantId: true } },
       },
     });
@@ -80,8 +84,10 @@ describe('StoreMembershipGuard', () => {
       id: 'membership-123',
       storeId: 'store-123',
       role: 'OWNER',
+      permissions: [],
       store: { merchantId: 'merchant-123' },
     });
+    prisma.merchantMembership.findFirst.mockResolvedValue({ id: 'merchant-membership-123' });
     const { context, request } = createContext('store-123');
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
@@ -90,6 +96,7 @@ describe('StoreMembershipGuard', () => {
       merchantId: 'merchant-123',
       membershipId: 'membership-123',
       role: 'OWNER',
+      permissions: ['*'],
     });
   });
 
@@ -134,8 +141,10 @@ describe('StoreMembershipGuard', () => {
       id: 'membership-verified',
       storeId: 'store-verified',
       role: 'MANAGER',
+      permissions: [],
       store: { merchantId: 'merchant-verified' },
     });
+    prisma.merchantMembership.findFirst.mockResolvedValue({ id: 'merchant-membership-verified' });
     const { context, request } = createContext('store-verified');
     request.storeContext = {
       storeId: 'attacker-store',
@@ -150,7 +159,18 @@ describe('StoreMembershipGuard', () => {
       merchantId: 'merchant-verified',
       membershipId: 'membership-verified',
       role: 'MANAGER',
+      permissions: ['products.view', 'products.manage', 'orders.view', 'orders.manage', 'reports.view'],
     });
+  });
+
+  it('rejects a store member when merchant membership is inactive', async () => {
+    prisma.storeMembership.findFirst.mockResolvedValue({
+      id: 'membership-123', storeId: 'store-123', role: 'OWNER', permissions: [],
+      store: { merchantId: 'merchant-123' },
+    });
+    prisma.merchantMembership.findFirst.mockResolvedValue(null);
+    const { context } = createContext('store-123');
+    await expect(guard.canActivate(context)).rejects.toThrow(ForbiddenException);
   });
 
 });
