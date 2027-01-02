@@ -13,10 +13,56 @@ export interface StoreContext {
   merchantId: string;
   membershipId: string;
   role: string;
+  permissions: string[];
 }
 
 export interface StoreScopedRequest extends AuthenticatedRequest {
   storeContext?: StoreContext;
+}
+
+const ROLE_PERMISSIONS: Record<string, string[]> = {
+  OWNER: ['*'],
+  ADMIN: [
+    'store.manage',
+    'products.view',
+    'products.manage',
+    'orders.view',
+    'orders.manage',
+    'reports.view',
+    'staff.view',
+    'staff.manage',
+  ],
+  MANAGER: [
+    'products.view',
+    'products.manage',
+    'orders.view',
+    'orders.manage',
+    'reports.view',
+  ],
+};
+
+const STAFF_PERMISSION_ALLOWLIST = new Set([
+  'products.view',
+  'products.manage',
+  'orders.view',
+  'orders.manage',
+  'reports.view',
+]);
+
+function resolvePermissions(role: string, value: unknown): string[] {
+  const normalizedRole = role.toUpperCase();
+  const defaults = ROLE_PERMISSIONS[normalizedRole];
+  if (defaults) return defaults;
+
+  if (normalizedRole !== 'STAFF' || !Array.isArray(value)) return [];
+
+  return [...new Set(
+    value.filter(
+      (permission): permission is string =>
+        typeof permission === 'string' &&
+        STAFF_PERMISSION_ALLOWLIST.has(permission),
+    ),
+  )];
 }
 
 @Injectable()
@@ -42,6 +88,7 @@ export class StoreMembershipGuard implements CanActivate {
         id: true,
         storeId: true,
         role: true,
+        permissions: true,
         store: {
           select: {
             merchantId: true,
@@ -54,11 +101,25 @@ export class StoreMembershipGuard implements CanActivate {
       throw new ForbiddenException('You do not have access to this store');
     }
 
+    const merchantMembership = await this.prisma.merchantMembership.findFirst({
+      where: {
+        merchantId: membership.store.merchantId,
+        userId: request.user.userId,
+        status: 'ACTIVE',
+      },
+      select: { id: true },
+    });
+
+    if (!merchantMembership) {
+      throw new ForbiddenException('You do not have active access to this merchant');
+    }
+
     request.storeContext = {
       storeId: membership.storeId,
       merchantId: membership.store.merchantId,
       membershipId: membership.id,
       role: membership.role,
+      permissions: resolvePermissions(membership.role, membership.permissions),
     };
 
     return true;
