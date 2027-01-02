@@ -123,8 +123,12 @@ jobs:
             stores,
             store_memberships,
             products,
-            product_variants
+            product_variants,
+            store_invitations
             TO cartiva_app;
+          GRANT UPDATE (status) ON TABLE merchant_memberships TO cartiva_app;
+          GRANT UPDATE (status, role, permissions) ON TABLE store_memberships TO cartiva_app;
+          GRANT UPDATE (accepted_at, revoked_at) ON TABLE store_invitations TO cartiva_app;
           SQL
 
       - name: Build backend
