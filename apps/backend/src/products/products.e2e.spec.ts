@@ -223,6 +223,39 @@ describe('Products API (E2E)', () => {
       expect(tx.product.create).not.toHaveBeenCalled();
     });
 
+
+    it('rejects a staff member without product management permission', async () => {
+      prismaMock.storeMembership.findFirst.mockResolvedValue({
+        id: '55555555-5555-4555-8555-555555555555',
+        storeId: STORE_ID,
+        role: 'STAFF',
+        permissions: [],
+        store: { merchantId: '66666666-6666-4666-8666-666666666666' },
+      });
+
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-store-id', STORE_ID)
+        .send({ name: 'Staff Product', slug: 'staff-product' });
+
+      expect(response.status).toBe(403);
+      expect(tx.product.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a store member whose merchant membership is inactive', async () => {
+      prismaMock.merchantMembership.findFirst.mockResolvedValue(null);
+
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/products')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .set('x-store-id', STORE_ID)
+        .send({ name: 'Unauthorized Product', slug: 'unauthorized-product' });
+
+      expect(response.status).toBe(403);
+      expect(tx.product.create).not.toHaveBeenCalled();
+    });
+
     it('rejects a client-supplied storeId', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/v1/products')
