@@ -61,12 +61,21 @@ USING (
     WHERE m.id = stores.merchant_id
       AND (
         m.owner_user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
-        OR EXISTS (
-          SELECT 1
-          FROM merchant_memberships mm
-          WHERE mm.merchant_id = m.id
-            AND mm.user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
-            AND mm.status = 'ACTIVE'
+        OR (
+          EXISTS (
+            SELECT 1
+            FROM merchant_memberships mm
+            WHERE mm.merchant_id = m.id
+              AND mm.user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
+              AND mm.status = 'ACTIVE'
+          )
+          AND EXISTS (
+            SELECT 1
+            FROM store_memberships sm
+            WHERE sm.store_id = stores.id
+              AND sm.user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
+              AND sm.status = 'ACTIVE'
+          )
         )
       )
   )
