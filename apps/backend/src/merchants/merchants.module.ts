@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
-import { PrismaModule } from '../prisma.module';
+import { TenancyModule } from '../tenancy/tenancy.module';
 import { MerchantsController } from './merchants.controller';
 import { MerchantsService } from './merchants.service';
 
 @Module({
-  imports: [AuthModule, PrismaModule],
+  imports: [AuthModule, TenancyModule],
   controllers: [MerchantsController],
   providers: [MerchantsService],
 })
