@@ -256,7 +256,7 @@ describe('Products API (PostgreSQL integration)', () => {
     expect(response.status).toBe(403);
   });
 
-  it('keeps all four store-owned tables protected by enabled and forced RLS', async () => {
+  it('keeps all eight tenant-owned tables protected by enabled and forced RLS', async () => {
     const policies = await prisma.$queryRaw<Array<{
       tablename: string;
       rowsecurity: boolean;
@@ -271,11 +271,11 @@ describe('Products API (PostgreSQL integration)', () => {
       LEFT JOIN pg_policies p
         ON p.schemaname = n.nspname AND p.tablename = c.relname
       WHERE n.nspname = 'public'
-        AND c.relname IN ('products', 'product_variants', 'domains', 'subscriptions')
+        AND c.relname IN ('products', 'product_variants', 'domains', 'subscriptions', 'merchants', 'merchant_memberships', 'stores', 'store_memberships')
       GROUP BY c.relname, c.relrowsecurity
     `;
 
-    expect(policies).toHaveLength(4);
+    expect(policies).toHaveLength(8);
     for (const policy of policies) {
       expect(policy.rowsecurity).toBe(true);
       expect(Number(policy.policy_count)).toBeGreaterThanOrEqual(1);
@@ -288,8 +288,26 @@ describe('Products API (PostgreSQL integration)', () => {
       WHERE n.nspname = 'public'
         AND c.relname IN ('products', 'product_variants', 'domains', 'subscriptions')
     `;
-    expect(forced).toHaveLength(4);
+    expect(forced).toHaveLength(8);
     expect(forced.every((row) => row.force_rls)).toBe(true);
+  });
+
+  it('denies tenant-owned merchant and store records when no authenticated user context is set', async () => {
+    const visible = await prisma.$transaction(async (tx) => {
+      const [merchants, merchantMemberships, stores, storeMemberships] =
+        await Promise.all([
+          tx.merchant.findMany(),
+          tx.merchantMembership.findMany(),
+          tx.store.findMany(),
+          tx.storeMembership.findMany(),
+        ]);
+      return { merchants, merchantMemberships, stores, storeMemberships };
+    });
+
+    expect(visible.merchants).toHaveLength(0);
+    expect(visible.merchantMemberships).toHaveLength(0);
+    expect(visible.stores).toHaveLength(0);
+    expect(visible.storeMemberships).toHaveLength(0);
   });
 
   it('does not reveal another store product through the HTTP API', async () => {
