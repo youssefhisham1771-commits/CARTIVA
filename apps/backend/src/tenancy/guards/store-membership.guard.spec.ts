@@ -151,6 +151,7 @@ describe('StoreMembershipGuard', () => {
       merchantId: 'attacker-merchant',
       membershipId: 'attacker-membership',
       role: 'OWNER',
+      permissions: ['*'],
     };
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
