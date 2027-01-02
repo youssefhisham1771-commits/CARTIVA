@@ -19,6 +19,7 @@ describe('resolveCurrentStoreContext', () => {
       merchantId: 'merchant-123',
       membershipId: 'membership-123',
       role: 'OWNER',
+      permissions: [],
     };
 
     expect(resolveCurrentStoreContext(request)).toEqual(request.storeContext);
