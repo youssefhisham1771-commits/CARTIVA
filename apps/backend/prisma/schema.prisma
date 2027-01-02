@@ -75,6 +75,7 @@ model User {
   ownedMerchants        Merchant[]              @relation("MerchantOwner")
   merchantMemberships   MerchantMembership[]
   storeMemberships      StoreMembership[]
+  sentStoreInvitations  StoreInvitation[]
   authSessions          AuthSession[]
   verificationTokens    AuthVerificationToken[]
 
@@ -143,6 +144,7 @@ model Merchant {
   owner              User                  @relation("MerchantOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
   memberships        MerchantMembership[]
   stores             Store[]
+  storeInvitations   StoreInvitation[]
 
   @@index([ownerUserId])
   @@map("merchants")
@@ -178,6 +180,7 @@ model Store {
   updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   merchant          Merchant           @relation(fields: [merchantId], references: [id], onDelete: Restrict)
   memberships       StoreMembership[]
+  invitations       StoreInvitation[]
   domains           Domain[]
   products          Product[]
   subscriptions     Subscription[]
@@ -202,6 +205,30 @@ model StoreMembership {
   @@unique([storeId, userId])
   @@index([userId, status])
   @@map("store_memberships")
+}
+
+
+model StoreInvitation {
+  id              String    @id @default(uuid()) @db.Uuid
+  storeId         String    @map("store_id") @db.Uuid
+  merchantId      String    @map("merchant_id") @db.Uuid
+  invitedByUserId String    @map("invited_by_user_id") @db.Uuid
+  email           String    @db.VarChar(320)
+  role            String    @db.VarChar(64)
+  permissions     Json      @default("[]")
+  tokenHash       String    @unique @map("token_hash") @db.Char(64)
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt      DateTime? @map("accepted_at") @db.Timestamptz(6)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  store           Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  merchant        Merchant  @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  invitedBy       User      @relation(fields: [invitedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([storeId, email])
+  @@index([merchantId])
+  @@index([expiresAt])
+  @@map("store_invitations")
 }
 
 model Plan {
