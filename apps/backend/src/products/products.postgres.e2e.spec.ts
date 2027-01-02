@@ -76,46 +76,51 @@ describe('Products API (PostgreSQL integration)', () => {
       },
     });
 
-    const merchant = await prisma.merchant.create({
-      data: {
-        ownerUserId: user.id,
-        businessName: `Integration Merchant ${suffix.slice(0, 8)}`,
-        countryCode: 'EG',
-      },
+    const primaryFixture = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.current_user_id', ${user.id}, true)`;
+      const merchant = await tx.merchant.create({
+        data: {
+          ownerUserId: user.id,
+          businessName: `Integration Merchant ${suffix.slice(0, 8)}`,
+          countryCode: 'EG',
+        },
+      });
+      await tx.merchantMembership.create({
+        data: {
+          merchantId: merchant.id,
+          userId: user.id,
+          role: 'OWNER',
+          status: 'ACTIVE',
+        },
+      });
+      const storeA = await tx.store.create({
+        data: {
+          merchantId: merchant.id,
+          name: 'Integration Store A',
+          slug: `integration-a-${suffix.slice(0, 8)}`,
+        },
+      });
+      const storeB = await tx.store.create({
+        data: {
+          merchantId: merchant.id,
+          name: 'Integration Store B',
+          slug: `integration-b-${suffix.slice(0, 8)}`,
+        },
+      });
+      await tx.storeMembership.create({
+        data: {
+          storeId: storeA.id,
+          userId: user.id,
+          role: 'OWNER',
+          status: 'ACTIVE',
+          permissions: [],
+        },
+      });
+      return { merchant, storeA, storeB };
     });
-
-    firstMerchantId = merchant.id;
-
-    await prisma.merchantMembership.create({
-      data: { merchantId: merchant.id, userId: user.id, role: 'OWNER', status: 'ACTIVE' },
-    });
-
-    const storeA = await prisma.store.create({
-      data: {
-        merchantId: merchant.id,
-        name: 'Integration Store A',
-        slug: `integration-a-${suffix.slice(0, 8)}`,
-      },
-    });
-    const storeB = await prisma.store.create({
-      data: {
-        merchantId: merchant.id,
-        name: 'Integration Store B',
-        slug: `integration-b-${suffix.slice(0, 8)}`,
-      },
-    });
-    storeAId = storeA.id;
-    storeBId = storeB.id;
-
-    await prisma.storeMembership.create({
-      data: {
-        storeId: storeAId,
-        userId: user.id,
-        role: 'OWNER',
-        status: 'ACTIVE',
-        permissions: [],
-      },
-    });
+    firstMerchantId = primaryFixture.merchant.id;
+    storeAId = primaryFixture.storeA.id;
+    storeBId = primaryFixture.storeB.id;
 
     await prisma.authSession.create({
       data: {
@@ -146,37 +151,41 @@ describe('Products API (PostgreSQL integration)', () => {
         emailVerifiedAt: now,
       },
     });
-    const secondMerchant = await prisma.merchant.create({
-      data: {
-        ownerUserId: secondUser.id,
-        businessName: `Second Merchant ${suffix.slice(0, 8)}`,
-        countryCode: 'EG',
-        memberships: {
-          create: {
-            userId: secondUser.id,
-            role: 'OWNER',
-            status: 'ACTIVE',
+    const secondFixture = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT set_config('app.current_user_id', ${secondUser.id}, true)`;
+      const merchant = await tx.merchant.create({
+        data: {
+          ownerUserId: secondUser.id,
+          businessName: `Second Merchant ${suffix.slice(0, 8)}`,
+          countryCode: 'EG',
+          memberships: {
+            create: {
+              userId: secondUser.id,
+              role: 'OWNER',
+              status: 'ACTIVE',
+            },
           },
         },
-      },
-    });
-    secondMerchantId = secondMerchant.id;
-    const secondStore = await prisma.store.create({
-      data: {
-        merchantId: secondMerchant.id,
-        name: 'Second User Store',
-        slug: `integration-second-${suffix.slice(0, 8)}`,
-        memberships: {
-          create: {
-            userId: secondUser.id,
-            role: 'OWNER',
-            status: 'ACTIVE',
-            permissions: [],
+      });
+      const store = await tx.store.create({
+        data: {
+          merchantId: merchant.id,
+          name: 'Second User Store',
+          slug: `integration-second-${suffix.slice(0, 8)}`,
+          memberships: {
+            create: {
+              userId: secondUser.id,
+              role: 'OWNER',
+              status: 'ACTIVE',
+              permissions: [],
+            },
           },
         },
-      },
+      });
+      return { merchant, store };
     });
-    secondStoreId = secondStore.id;
+    secondMerchantId = secondFixture.merchant.id;
+    secondStoreId = secondFixture.store.id;
     await prisma.authSession.create({
       data: {
         id: secondSessionId,
