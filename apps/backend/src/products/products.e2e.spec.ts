@@ -130,7 +130,7 @@ describe('Products API (E2E)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   // ==========================================
