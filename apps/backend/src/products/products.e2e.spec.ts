@@ -34,6 +34,8 @@ describe('Products API (E2E)', () => {
 
   const tx = {
     $queryRaw: jest.fn(),
+    storeMembership: { findFirst: jest.fn() },
+    merchantMembership: { findFirst: jest.fn() },
     product: {
       create: jest.fn(),
       findMany: jest.fn(),
@@ -111,7 +113,7 @@ describe('Products API (E2E)', () => {
       },
     });
 
-    prismaMock.storeMembership.findFirst.mockResolvedValue({
+    tx.storeMembership.findFirst.mockResolvedValue({
       id: '55555555-5555-4555-8555-555555555555',
       storeId: STORE_ID,
       role: 'OWNER',
@@ -121,7 +123,7 @@ describe('Products API (E2E)', () => {
       },
     });
 
-    prismaMock.merchantMembership.findFirst.mockResolvedValue({ id: '99999999-9999-4999-8999-999999999999' });
+    tx.merchantMembership.findFirst.mockResolvedValue({ id: '99999999-9999-4999-8999-999999999999' });
 
     tx.$queryRaw.mockResolvedValue([]);
     tx.product.create.mockResolvedValue(mockProduct);
@@ -181,7 +183,7 @@ describe('Products API (E2E)', () => {
     });
 
     it('rejects a user without active store membership', async () => {
-      prismaMock.storeMembership.findFirst.mockResolvedValue(null);
+      tx.storeMembership.findFirst.mockResolvedValue(null);
 
       const response = await request(app.getHttpServer())
         .post('/api/v1/products')
@@ -210,7 +212,7 @@ describe('Products API (E2E)', () => {
 
       expect(response.status).toBe(403);
 
-      expect(prismaMock.storeMembership.findFirst).toHaveBeenCalledWith(
+      expect(tx.storeMembership.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             storeId: STORE_B_ID,
@@ -225,7 +227,7 @@ describe('Products API (E2E)', () => {
 
 
     it('rejects a staff member without product management permission', async () => {
-      prismaMock.storeMembership.findFirst.mockResolvedValue({
+      tx.storeMembership.findFirst.mockResolvedValue({
         id: '55555555-5555-4555-8555-555555555555',
         storeId: STORE_ID,
         role: 'STAFF',
@@ -263,7 +265,7 @@ describe('Products API (E2E)', () => {
     });
 
     it('rejects a store member whose merchant membership is inactive', async () => {
-      prismaMock.merchantMembership.findFirst.mockResolvedValue(null);
+      tx.merchantMembership.findFirst.mockResolvedValue(null);
 
       const response = await request(app.getHttpServer())
         .post('/api/v1/products')
